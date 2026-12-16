@@ -1,10 +1,9 @@
-const CACHE_NAME = "humonexus-shell-v3";
+const CACHE_NAME = "humonexus-shell-v4";
 const STATIC_ASSETS = [
   "./",
   "index.html",
   "staff.html",
   "respond.html",
-  "manifest.webmanifest",
   "static/logo.jpg",
   "static/icon-192.png",
   "static/icon-512.png",

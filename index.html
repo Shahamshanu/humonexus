@@ -4,14 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#0B192C" />
-  <meta name="mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="HUMONEXUS" />
   <title>HUMONEXUS | Kerala Emergency Blood, Organ &amp; Surgical Network</title>
   <link rel="icon" type="image/png" sizes="192x192" href="static/icon-192.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="static/apple-touch-icon.png" />
-  <link rel="manifest" href="manifest.webmanifest" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
@@ -496,6 +491,18 @@
       background: rgba(248, 250, 252, 0.8);
     }
     tr:hover td { background: rgba(240, 253, 250, 0.55); }
+    .matrix-table th:first-child,
+    .matrix-table td:first-child {
+      position: sticky;
+      left: 0;
+      z-index: 2;
+      background: #ffffff;
+      box-shadow: 2px 0 6px rgba(11, 25, 44, 0.05);
+    }
+    .matrix-table th:first-child {
+      background: #f8fafc;
+      z-index: 3;
+    }
 
     /* Pills & Badges */
     .pill {
@@ -772,12 +779,19 @@
     }
 
     @media (max-width: 680px) {
+      .topbar { padding: calc(10px + env(safe-area-inset-top)) 14px 10px; }
+      .brand-logo { width: 38px; height: 38px; }
+      .brand h1 { font-size: 16px; }
+      .brand p { font-size: 11px; }
       .grid-2, .grid-3 { grid-template-columns: 1fr; }
       .filters { width: 100%; }
       .filters select { width: 100%; min-width: 0; }
-      .hero { padding: 24px 16px; }
-      .hero h2 { font-size: 21px; }
-      .container { padding: 0 12px; margin: 16px auto 32px; }
+      .hero { padding: 22px 14px; }
+      .hero h2 { font-size: 20px; }
+      .hero-actions { width: 100%; }
+      .hero-actions .btn { flex: 1 1 100%; justify-content: center; }
+      .container { padding: 0 12px; margin: 14px auto 28px; }
+      .card { padding: 14px; }
       .toolbar { padding: 12px; }
       .tabs {
         width: 100%;
@@ -796,7 +810,10 @@
       .modal-panel { padding: 16px; }
     }
 
-    @media (max-width: 440px) {
+    @media (max-width: 480px) {
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+      .kpi-val { font-size: 23px; }
+      .blood-tiles { grid-template-columns: repeat(2, 1fr); gap: 10px; }
       .inv-strip { grid-template-columns: repeat(2, 1fr); }
       .hosp-metrics { grid-template-columns: repeat(2, 1fr); }
       .donor-card-grid { grid-template-columns: 1fr; }
@@ -838,7 +855,6 @@
       </div>
       <div class="header-right">
         <span class="live-badge"><span class="live-beacon"></span> KERALA EMERGENCY NETWORK &bull; LIVE</span>
-        <button type="button" id="installAppBtn" class="btn btn-ghost-light btn-sm hidden">Install App</button>
         <a href="staff.html" class="staff-link">Hospital &amp; Staff Portal</a>
       </div>
     </div>
@@ -1069,7 +1085,7 @@
           </div>
         </div>
         <div class="table-wrap">
-          <table>
+          <table class="matrix-table">
             <thead>
               <tr>
                 <th>District</th>
@@ -1232,7 +1248,7 @@
           <span class="pill pill-purple">Hospital-Only Routing</span>
         </div>
         <div class="table-wrap">
-          <table>
+          <table class="matrix-table">
             <thead>
               <tr>
                 <th>Reference</th>
@@ -1938,8 +1954,8 @@
 
     (async function bootstrap() {
       initSelects();
-      if (window.HumonexusStaticApi && window.HumonexusStaticApi.initCrossPlatformUX) {
-        window.HumonexusStaticApi.initCrossPlatformUX("installAppBtn", toast);
+      if (window.HumonexusStaticApi && window.HumonexusStaticApi.initWebNetworkStatus) {
+        window.HumonexusStaticApi.initWebNetworkStatus(toast);
       }
       await loadDashboard();
     })();
