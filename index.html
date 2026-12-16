@@ -9,9 +9,9 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="HUMONEXUS" />
   <title>HUMONEXUS | Kerala Emergency Blood, Organ &amp; Surgical Network</title>
-  <link rel="icon" type="image/jpeg" href="static/logo.jpg" />
-  <link rel="apple-touch-icon" href="static/logo.jpg" />
-  <link rel="manifest" href="static/manifest.webmanifest" />
+  <link rel="icon" type="image/png" sizes="192x192" href="static/icon-192.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="static/apple-touch-icon.png" />
+  <link rel="manifest" href="manifest.webmanifest" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
@@ -385,7 +385,7 @@
     /* Blood Group Progress Cards */
     .blood-tiles {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 135px), 1fr));
       gap: 12px;
       margin-bottom: 18px;
     }
@@ -609,7 +609,7 @@
     /* Forms */
     .form-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
       gap: 12px;
     }
     .form-actions {
@@ -748,7 +748,7 @@
     }
     .donor-match-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
       gap: 12px;
       margin-top: 12px;
     }
@@ -796,6 +796,12 @@
       .modal-panel { padding: 16px; }
     }
 
+    @media (max-width: 440px) {
+      .inv-strip { grid-template-columns: repeat(2, 1fr); }
+      .hosp-metrics { grid-template-columns: repeat(2, 1fr); }
+      .donor-card-grid { grid-template-columns: 1fr; }
+    }
+
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after {
         animation-duration: 0.01ms !important;
@@ -832,6 +838,7 @@
       </div>
       <div class="header-right">
         <span class="live-badge"><span class="live-beacon"></span> KERALA EMERGENCY NETWORK &bull; LIVE</span>
+        <button type="button" id="installAppBtn" class="btn btn-ghost-light btn-sm hidden">Install App</button>
         <a href="staff.html" class="staff-link">Hospital &amp; Staff Portal</a>
       </div>
     </div>
@@ -1417,8 +1424,11 @@
           badge.innerHTML = `<strong style="color:var(--teal);">Live GPS Locked:</strong> ${lat}, ${lon} (&plusmn;${Math.round(pos.coords.accuracy)}m)`;
           toast("Live GPS location locked for nearest donor & blood bank ranking!", "ok");
         },
-        () => {
-          badge.textContent = "GPS permission unavailable — using selected Kerala district / hospital coordinates.";
+        (err) => {
+          const msg = err && err.code === 1
+            ? "Location permission denied — enable Location in iOS/Android/Browser settings, or use District selector."
+            : "GPS signal unavailable — using selected Kerala district / hospital coordinates.";
+          badge.textContent = msg;
           toast("Using selected Kerala district coordinates.", "info");
         },
         { enableHighAccuracy: true, timeout: 8000 }
@@ -1712,6 +1722,9 @@
     }
 
     function buildSmsUrl(phone, message) {
+      if (window.HumonexusStaticApi && window.HumonexusStaticApi.buildSmsUrl) {
+        return window.HumonexusStaticApi.buildSmsUrl(phone, message);
+      }
       const clean = String(phone || "").replace(/[^\d+]/g, "");
       return `sms:${clean}?body=${encodeURIComponent(message)}`;
     }
@@ -1766,7 +1779,7 @@
                 <span class="pill pill-teal"><span class="pill-dot pulse"></span> ${escapeHtml(u.availability_window || "24/7 Emergency")}</span>
                 <span class="pill pill-blue">Email: ${escapeHtml(emailStatus)} (${escapeHtml(u.email)})</span>
               </div>
-              <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:4px;">
+              <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:6px;margin-top:4px;">
                 <a class="btn btn-crimson btn-sm" style="justify-content:center;" href="${buildSmsUrl(u.phone, alertText)}">Send SMS</a>
                 <a class="btn btn-whatsapp btn-sm" style="justify-content:center;" href="${buildWhatsAppUrl(u.phone, alertText)}" target="_blank" rel="noopener">WhatsApp</a>
                 <a class="btn btn-teal btn-sm" style="justify-content:center;" href="tel:${escapeHtml(u.phone)}">Call Donor</a>
@@ -1925,6 +1938,9 @@
 
     (async function bootstrap() {
       initSelects();
+      if (window.HumonexusStaticApi && window.HumonexusStaticApi.initCrossPlatformUX) {
+        window.HumonexusStaticApi.initCrossPlatformUX("installAppBtn", toast);
+      }
       await loadDashboard();
     })();
 

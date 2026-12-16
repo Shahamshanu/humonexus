@@ -9,9 +9,9 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="HUMONEXUS Staff" />
   <title>HUMONEXUS | Hospital &amp; Staff Command Portal</title>
-  <link rel="icon" type="image/jpeg" href="static/logo.jpg" />
-  <link rel="apple-touch-icon" href="static/logo.jpg" />
-  <link rel="manifest" href="static/manifest.webmanifest" />
+  <link rel="icon" type="image/png" sizes="192x192" href="static/icon-192.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="static/apple-touch-icon.png" />
+  <link rel="manifest" href="manifest.webmanifest" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
@@ -220,7 +220,7 @@
 
     .form-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
       gap: 12px;
     }
     .form-actions {
@@ -346,6 +346,7 @@
         </div>
       </div>
       <div class="header-actions">
+        <button type="button" id="installAppBtn" class="btn btn-ghost-light btn-sm hidden">Install App</button>
         <a href="./" class="btn btn-ghost-light btn-sm">&larr; Public Emergency Portal</a>
         <div class="user-chip" id="userChip">
           <span id="userDisplay">Not signed in</span>
@@ -1187,6 +1188,9 @@
 
     (async function bootstrap() {
       initSelects();
+      if (window.HumonexusStaticApi && window.HumonexusStaticApi.initCrossPlatformUX) {
+        window.HumonexusStaticApi.initCrossPlatformUX("installAppBtn", toast);
+      }
       await checkSession();
       await refreshStaffView();
     })();

@@ -1,5 +1,16 @@
-const CACHE_NAME = "humonexus-shell-v2";
-const STATIC_ASSETS = ["./", "index.html", "staff.html", "respond.html", "static/logo.jpg", "static/humonexus-static-api.js", "static/manifest.webmanifest"];
+const CACHE_NAME = "humonexus-shell-v3";
+const STATIC_ASSETS = [
+  "./",
+  "index.html",
+  "staff.html",
+  "respond.html",
+  "manifest.webmanifest",
+  "static/logo.jpg",
+  "static/icon-192.png",
+  "static/icon-512.png",
+  "static/apple-touch-icon.png",
+  "static/humonexus-static-api.js"
+];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -26,7 +37,7 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Network-first so emergency pages and static assets stay fresh across all devices
+  // Network-first so emergency pages and static assets stay fresh across Android, iOS, Windows, and Linux
   event.respondWith(
     fetch(request)
       .then((response) => {

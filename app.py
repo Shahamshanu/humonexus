@@ -704,7 +704,7 @@ def pwa_manifest():
     """Serve the Web App Manifest for iOS, Android, Windows, and Linux PWA install."""
     resp = make_response(
         send_from_directory(
-            os.path.join(BASE_DIR, "static"),
+            BASE_DIR,
             "manifest.webmanifest",
             mimetype="application/manifest+json",
         )

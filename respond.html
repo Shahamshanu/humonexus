@@ -4,10 +4,17 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#0B192C" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="HUMONEXUS" />
   <title>Confirm Donation ETA | HUMONEXUS</title>
-  <link rel="icon" type="image/jpeg" href="static/logo.jpg" />
+  <link rel="icon" type="image/png" sizes="192x192" href="static/icon-192.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="static/apple-touch-icon.png" />
+  <link rel="manifest" href="manifest.webmanifest" />
   <style>
-    body { font-family: Inter, -apple-system, sans-serif; background:#F4F8FB; color:#0f172a; margin:0; padding:18px; }
+    html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+    body { font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Ubuntu, sans-serif; background:#F4F8FB; color:#0f172a; margin:0; padding:calc(18px + env(safe-area-inset-top)) calc(18px + env(safe-area-inset-right)) calc(18px + env(safe-area-inset-bottom)) calc(18px + env(safe-area-inset-left)); }
     .card { max-width:480px; margin:20px auto; background:#fff; border-radius:16px; border:1px solid #e2e8f0; box-shadow:0 12px 30px rgba(11,25,44,.12); overflow:hidden; }
     .hdr { background:#0B192C; color:#fff; padding:18px 20px; border-bottom:3px solid #E11D48; }
     .body { padding:20px; }

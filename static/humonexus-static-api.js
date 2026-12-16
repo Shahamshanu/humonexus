@@ -935,5 +935,67 @@
     }
   }
 
-  global.HumonexusStaticApi = { handle, smartApiFetch, isStaticHosting };
+  function isIosDevice() {
+    const ua = global.navigator.userAgent || "";
+    return /iPad|iPhone|iPod/.test(ua) || (global.navigator.platform === "MacIntel" && global.navigator.maxTouchPoints > 1);
+  }
+
+  function buildSmsUrl(phone, message) {
+    const clean = String(phone || "").replace(/[^\d+]/g, "");
+    const sep = isIosDevice() ? "&" : "?";
+    return `sms:${clean}${sep}body=${encodeURIComponent(message)}`;
+  }
+
+  function initCrossPlatformUX(installBtnId, toastFn) {
+    const btn = installBtnId ? global.document.getElementById(installBtnId) : null;
+    let deferredPrompt = null;
+    const isStandalone =
+      (global.matchMedia && global.matchMedia("(display-mode: standalone)").matches) ||
+      global.navigator.standalone === true;
+
+    if (btn && !isStandalone) {
+      if (isIosDevice()) {
+        btn.classList.remove("hidden");
+      }
+      global.addEventListener("beforeinstallprompt", (e) => {
+        e.preventDefault();
+        deferredPrompt = e;
+        btn.classList.remove("hidden");
+      });
+      global.addEventListener("appinstalled", () => {
+        deferredPrompt = null;
+        btn.classList.add("hidden");
+        if (toastFn) toastFn("HUMONEXUS installed as an app on your device!", "ok");
+      });
+      btn.addEventListener("click", async () => {
+        if (deferredPrompt) {
+          deferredPrompt.prompt();
+          await deferredPrompt.userChoice.catch(() => ({}));
+          deferredPrompt = null;
+          btn.classList.add("hidden");
+        } else if (isIosDevice()) {
+          if (toastFn) {
+            toastFn("iOS Install: Tap the Safari Share icon, then choose 'Add to Home Screen'.", "info");
+          }
+        }
+      });
+    }
+
+    if (toastFn) {
+      global.addEventListener("offline", () => {
+        toastFn("You are offline. Cached emergency views remain accessible.", "err");
+      });
+      global.addEventListener("online", () => {
+        toastFn("Back online — live Kerala network sync restored.", "ok");
+      });
+    }
+  }
+
+  global.HumonexusStaticApi = {
+    handle,
+    smartApiFetch,
+    isStaticHosting,
+    buildSmsUrl,
+    initCrossPlatformUX
+  };
 })(window);
