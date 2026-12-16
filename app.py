@@ -5,6 +5,7 @@ import os
 import secrets
 import smtplib
 import socket
+import tempfile
 import urllib.parse
 import urllib.request
 from datetime import date, datetime, timedelta, timezone
@@ -16,7 +17,6 @@ from flask import (
     has_request_context,
     jsonify,
     make_response,
-    render_template,
     request,
     send_from_directory,
 )
@@ -30,6 +30,7 @@ from flask_login import (
 )
 from flask_sqlalchemy import SQLAlchemy
 from markupsafe import escape
+from sqlalchemy.exc import IntegrityError
 from werkzeug.middleware.proxy_fix import ProxyFix
 from werkzeug.security import check_password_hash, generate_password_hash
 
@@ -150,11 +151,15 @@ def utc_now():
 
 
 def resolve_database_uri():
-    """Use DATABASE_URL for PostgreSQL when set, otherwise default to local SQLite."""
+    """Use DATABASE_URL for PostgreSQL when set, otherwise default to writable SQLite."""
     db_url = os.environ.get("DATABASE_URL", "").strip()
     if db_url.startswith("postgres://"):
         db_url = db_url.replace("postgres://", "postgresql://", 1)
-    return db_url or DEFAULT_SQLITE_URI
+    if db_url:
+        return db_url
+    if os.access(BASE_DIR, os.W_OK):
+        return DEFAULT_SQLITE_URI
+    return f"sqlite:///{os.path.join(tempfile.gettempdir(), 'humonexus.db')}"
 
 
 app = Flask(__name__)
@@ -675,15 +680,23 @@ def get_json_payload():
 
 
 @app.route("/")
+@app.route("/index.html")
 def index():
     """Serve the public, zero-login HUMONEXUS Kerala emergency services homepage."""
-    return render_template("index.html")
+    return send_from_directory(BASE_DIR, "index.html")
 
 
 @app.route("/staff")
+@app.route("/staff.html")
 def staff_portal():
     """Serve the dedicated Hospital & Staff Portal (Admin, Doctor, Nurse)."""
-    return render_template("staff.html")
+    return send_from_directory(BASE_DIR, "staff.html")
+
+
+@app.route("/respond.html")
+def respond_portal():
+    """Serve the static-compatible One-Tap Donor ETA confirmation page."""
+    return send_from_directory(BASE_DIR, "respond.html")
 
 
 @app.route("/manifest.webmanifest")
@@ -705,7 +718,7 @@ def pwa_service_worker():
     """Serve the root-scoped Service Worker for cross-platform PWA support."""
     resp = make_response(
         send_from_directory(
-            os.path.join(BASE_DIR, "static"),
+            BASE_DIR,
             "sw.js",
             mimetype="application/javascript",
         )
@@ -1529,6 +1542,15 @@ def sos_donor_respond_page(token):
   </script>
 </body>
 </html>"""
+
+
+@app.route("/api/sos/respond/<token>", methods=["GET"])
+def api_sos_donor_details(token):
+    """Fetch SOS details for a donor response token."""
+    sos = EmergencySOS.query.filter_by(response_token=token).first()
+    if not sos:
+        return jsonify({"error": "Invalid or expired SOS response token"}), 404
+    return jsonify({"sos": sos.to_dict()})
 
 
 @app.route("/api/sos/respond/<token>", methods=["POST"])
@@ -3120,9 +3142,13 @@ def sync_viva_demo_donor():
 with app.app_context():
     db.create_all()
     ensure_schema_columns()
-    seed_database()
-    ensure_expanded_kerala_seed()
-    sync_viva_demo_donor()
+    try:
+        seed_database()
+        ensure_expanded_kerala_seed()
+        sync_viva_demo_donor()
+    except IntegrityError:
+        # Handle concurrent multi-worker startup cleanly when another worker seeded first.
+        db.session.rollback()
 
 
 def get_local_lan_ips():

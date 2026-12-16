@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0B192C" />
+  <title>Confirm Donation ETA | HUMONEXUS</title>
+  <link rel="icon" type="image/jpeg" href="static/logo.jpg" />
+  <style>
+    body { font-family: Inter, -apple-system, sans-serif; background:#F4F8FB; color:#0f172a; margin:0; padding:18px; }
+    .card { max-width:480px; margin:20px auto; background:#fff; border-radius:16px; border:1px solid #e2e8f0; box-shadow:0 12px 30px rgba(11,25,44,.12); overflow:hidden; }
+    .hdr { background:#0B192C; color:#fff; padding:18px 20px; border-bottom:3px solid #E11D48; }
+    .body { padding:20px; }
+    .meta { background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:12px; font-size:14px; line-height:1.6; margin-bottom:14px; }
+    label { display:block; font-size:12px; font-weight:700; color:#475569; margin:10px 0 4px; }
+    input { width:100%; box-sizing:border-box; padding:10px 12px; font-size:16px; border:1px solid #cbd5e1; border-radius:10px; }
+    .eta-row { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin:12px 0; }
+    .btn { border:none; border-radius:10px; padding:12px; font-size:14px; font-weight:700; cursor:pointer; min-height:44px; }
+    .btn-eta { background:#f0fdfa; color:#0d9488; border:1px solid #99f6e4; }
+    .btn-eta.active { background:#0d9488; color:#fff; }
+    .btn-main { width:100%; background:#E11D48; color:#fff; margin-top:10px; font-size:15px; }
+    .ok { background:#ecfdf5; border:1px solid #a7f3d0; color:#065f46; padding:12px; border-radius:10px; margin-top:12px; font-size:14px; }
+    .err { background:#fff1f2; border:1px solid #fecdd3; color:#be123c; padding:12px; border-radius:10px; margin-top:12px; font-size:14px; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="hdr">
+      <div id="hdrCode" style="font-size:11px;letter-spacing:.7px;color:#5eead4;font-weight:700;">HUMONEXUS ONE-TAP DONOR RESPONSE</div>
+      <h2 id="hdrTitle" style="margin:4px 0 0;font-size:19px;">Blood SOS Confirmation</h2>
+    </div>
+    <div class="body">
+      <div class="meta" id="metaBox">Loading SOS details...</div>
+      <label>Your Name (Optional)</label>
+      <input id="donorName" placeholder="e.g. Muhammed Fidhan" />
+      <label>Select Arrival ETA</label>
+      <div class="eta-row">
+        <button type="button" class="btn btn-eta active" onclick="pickEta(15, this)">15 mins</button>
+        <button type="button" class="btn btn-eta" onclick="pickEta(30, this)">30 mins</button>
+        <button type="button" class="btn btn-eta" onclick="pickEta(45, this)">45 mins</button>
+      </div>
+      <button type="button" class="btn btn-main" onclick="confirmOnMyWay()">Accept &amp; Confirm ETA &mdash; I'm On My Way</button>
+      <div id="respMsg" style="display:none;"></div>
+      <p style="margin-top:14px;font-size:13px;text-align:center;"><a href="./">Open HUMONEXUS Live Grid</a></p>
+    </div>
+  </div>
+  <script src="static/humonexus-static-api.js"></script>
+  <script>
+    let selectedEta = 15;
+    const token = new URLSearchParams(window.location.search).get("token") || "";
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+    }
+
+    function pickEta(mins, el) {
+      selectedEta = mins;
+      document.querySelectorAll(".btn-eta").forEach(b => b.classList.remove("active"));
+      el.classList.add("active");
+    }
+
+    async function loadSosDetails() {
+      const box = document.getElementById("metaBox");
+      if (!token) {
+        box.innerHTML = "Missing SOS token. Please open the link from your SOS notification.";
+        return;
+      }
+      try {
+        const res = await window.HumonexusStaticApi.smartApiFetch(`/api/sos/respond/${encodeURIComponent(token)}`);
+        const sos = res.sos;
+        document.getElementById("hdrCode").textContent = `HUMONEXUS ONE-TAP DONOR RESPONSE • ${sos.tracking_code || ""}`;
+        document.getElementById("hdrTitle").textContent = `${sos.blood_group} Blood SOS (${sos.units_needed} Units)`;
+        if (sos.accepted_donor_name) document.getElementById("donorName").value = sos.accepted_donor_name;
+        box.innerHTML = `
+          <div><strong>Patient:</strong> ${escapeHtml(sos.patient_name)}</div>
+          <div><strong>Hospital:</strong> ${escapeHtml(sos.hospital_name)}, ${escapeHtml(sos.district)}</div>
+          <div><strong>Urgency:</strong> ${escapeHtml(sos.urgency)}</div>
+          <div><strong>Current Status:</strong> <span id="sosStatusText">${escapeHtml(sos.status)}</span></div>
+        `;
+      } catch (err) {
+        box.innerHTML = `<span style="color:#be123c;">${escapeHtml(err.message)}</span>`;
+      }
+    }
+
+    async function confirmOnMyWay() {
+      const msgBox = document.getElementById("respMsg");
+      try {
+        const name = document.getElementById("donorName").value.trim();
+        const data = await window.HumonexusStaticApi.smartApiFetch(`/api/sos/respond/${encodeURIComponent(token)}`, {
+          method: "POST",
+          body: JSON.stringify({ donor_name: name, eta_minutes: selectedEta })
+        });
+        const statusEl = document.getElementById("sosStatusText");
+        if (statusEl) statusEl.textContent = data.sos.status;
+        msgBox.className = "ok";
+        msgBox.style.display = "block";
+        msgBox.textContent = data.message;
+      } catch (err) {
+        msgBox.className = "err";
+        msgBox.style.display = "block";
+        msgBox.textContent = err.message || "Unable to confirm response";
+      }
+    }
+
+    loadSosDetails();
+  </script>
+</body>
+</html>

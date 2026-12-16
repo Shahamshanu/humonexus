@@ -1,5 +1,5 @@
-const CACHE_NAME = "humonexus-shell-v1";
-const STATIC_ASSETS = ["/", "/staff", "/static/logo.jpg", "/manifest.webmanifest"];
+const CACHE_NAME = "humonexus-shell-v2";
+const STATIC_ASSETS = ["./", "index.html", "staff.html", "respond.html", "static/logo.jpg", "static/humonexus-static-api.js", "static/manifest.webmanifest"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -22,7 +22,7 @@ self.addEventListener("fetch", (event) => {
   if (request.method !== "GET") return;
 
   const url = new URL(request.url);
-  if (url.origin !== self.location.origin || url.pathname.startsWith("/api/")) {
+  if (url.origin !== self.location.origin || url.pathname.includes("/api/")) {
     return;
   }
 

@@ -2,7 +2,7 @@
 
 - **Stack**: Python 3.14 (`.venv\Scripts\python.exe`), Flask, Flask-SQLAlchemy, Flask-Login, Werkzeug security.
 - **Entrypoint**: `app.py` (models, RBAC `@role_required`, REST APIs, auto-seeding, runs on `0.0.0.0:5000`).
-- **Frontend**: `templates/index.html` (single-page UI).
+- **Frontend**: `index.html`, `staff.html`, `respond.html` at the repo root, plus `static/humonexus-static-api.js` for GitHub Pages static fallback (served by Flask `app.py` locally and directly by GitHub Pages).
 - **Database**: Defaults to SQLite (`humonexus.db`) with automatic fallback to `DATABASE_URL` for PostgreSQL (`postgres://` normalized to `postgresql://`).
 - **Tables**: `User`, `Hospital`, `BloodInventory`, `EmergencySOS`, `OrganRegistry`, `AuditLog`.
 - **Emergency Access Policy**:
