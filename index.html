@@ -1118,7 +1118,10 @@
           <div style="padding:12px;border-radius:12px;background:var(--teal-soft);border:1px solid rgba(13,148,136,0.25);margin-bottom:12px;">
             <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
               <strong style="font-size:12px;color:var(--navy);text-transform:uppercase;letter-spacing:0.4px;">1. Your Current Location (For Nearest Donor &amp; Blood Bank Ranking)</strong>
-              <button type="button" class="btn btn-teal btn-sm" onclick="detectGpsLocation()">Detect My Live GPS Location</button>
+              <div style="display:flex;flex-wrap:wrap;gap:6px;">
+                <button type="button" class="btn btn-teal btn-sm" onclick="detectGpsLocation()">Detect My Live GPS Location</button>
+                <button type="button" class="btn btn-outline btn-sm" onclick="locateEnteredTown()">Locate Entered Town</button>
+              </div>
             </div>
             <input type="hidden" id="sosUserLat" />
             <input type="hidden" id="sosUserLon" />
@@ -1719,82 +1722,237 @@
       return null;
     }
 
-    async function reverseGeocodeKeralaLocation(lat, lon) {
-      const url = `https://nominatim.openstreetmap.org/reverse?format=json&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lon)}&addressdetails=1`;
-      const res = await fetch(url, { headers: { "Accept": "application/json" } });
-      if (!res.ok) throw new Error("Reverse geocoding unavailable");
-      const data = await res.json();
-      const addr = data.address || {};
-      const districtCandidates = [
-        addr.state_district,
-        addr.county,
-        addr.district,
-        addr.city,
-        addr.town
-      ];
-      let matchedDistrict = null;
-      for (const cand of districtCandidates) {
-        matchedDistrict = matchKeralaDistrict(cand);
-        if (matchedDistrict) break;
-      }
-      const townPart = addr.town || addr.city || addr.suburb || addr.village || addr.municipality || addr.hamlet || "";
-      const roadPart = addr.road || addr.neighbourhood || addr.residential || "";
-      const localityParts = [];
-      if (townPart) localityParts.push(townPart);
-      if (roadPart && !townPart.toLowerCase().includes(roadPart.toLowerCase())) localityParts.push(roadPart);
-      const locality = localityParts.join(", ") || (data.display_name ? data.display_name.split(",").slice(0, 2).join(", ").trim() : "");
-      return { matchedDistrict, locality };
+    function isWithinKeralaBounds(lat, lon) {
+      return lat >= 8.15 && lat <= 12.88 && lon >= 74.80 && lon <= 77.60;
     }
 
-    function detectGpsLocation() {
-      const badge = document.getElementById("gpsStatusBadge");
+    function nearestKeralaDistrictByCoords(lat, lon) {
+      let bestDist = null;
+      let bestKm = Infinity;
+      for (const [dist, coords] of Object.entries(DISTRICT_CENTERS)) {
+        const km = calcDistanceKm(lat, lon, coords[0], coords[1]);
+        if (km != null && km < bestKm) {
+          bestKm = km;
+          bestDist = dist;
+        }
+      }
+      return bestDist;
+    }
+
+    function getGeolocationAttempt(options) {
+      return new Promise((resolve, reject) => {
+        navigator.geolocation.getCurrentPosition(resolve, reject, options);
+      });
+    }
+
+    async function getSmartGpsPosition(onStageUpdate) {
       if (!navigator.geolocation) {
-        badge.textContent = "Geolocation is not supported by this browser — please choose your Kerala district.";
+        const err = new Error("Geolocation is not supported by this browser.");
+        err.code = 0;
+        throw err;
+      }
+      try {
+        const pos = await getGeolocationAttempt({
+          enableHighAccuracy: true,
+          timeout: 12000,
+          maximumAge: 30000
+        });
+        return { pos, mode: "high-accuracy" };
+      } catch (firstErr) {
+        // On mobile phones indoors, high-accuracy satellite lock often times out (code 3);
+        // retry using fast Wi-Fi/cellular network positioning.
+        if (firstErr && firstErr.code === 1) throw firstErr;
+        if (onStageUpdate) {
+          onStageUpdate("Satellite GPS timed out indoors — switching to fast Wi-Fi/network location...");
+        }
+        const pos = await getGeolocationAttempt({
+          enableHighAccuracy: false,
+          timeout: 15000,
+          maximumAge: 120000
+        });
+        return { pos, mode: "network" };
+      }
+    }
+
+    async function reverseGeocodeKeralaLocation(lat, lon) {
+      let matchedDistrict = null;
+      let locality = "";
+      let outsideLabel = "";
+
+      // Primary: OpenStreetMap Nominatim
+      try {
+        const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lon)}&addressdetails=1&accept-language=en`;
+        const res = await fetch(url, { headers: { "Accept": "application/json" } });
+        if (res.ok) {
+          const data = await res.json();
+          const addr = data.address || {};
+          const districtCandidates = [
+            addr.state_district,
+            addr.county,
+            addr.district,
+            addr.city_district,
+            addr.city,
+            addr.town
+          ];
+          for (const cand of districtCandidates) {
+            matchedDistrict = matchKeralaDistrict(cand);
+            if (matchedDistrict) break;
+          }
+          const townPart = addr.town || addr.city || addr.suburb || addr.village || addr.municipality || addr.hamlet || "";
+          const roadPart = addr.road || addr.neighbourhood || addr.residential || "";
+          const localityParts = [];
+          if (townPart) localityParts.push(townPart);
+          if (roadPart && !townPart.toLowerCase().includes(roadPart.toLowerCase())) localityParts.push(roadPart);
+          locality = localityParts.join(", ") || (data.display_name ? data.display_name.split(",").slice(0, 2).join(", ").trim() : "");
+          if (!matchedDistrict) {
+            outsideLabel = [townPart || addr.county || addr.state_district, addr.state, addr.country].filter(Boolean).join(", ");
+          }
+        }
+      } catch (_) {}
+
+      // Secondary: BigDataCloud client reverse geocoder (CORS-friendly fallback)
+      if (!matchedDistrict || !locality) {
+        try {
+          const bdcUrl = `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${encodeURIComponent(lat)}&longitude=${encodeURIComponent(lon)}&localityLanguage=en`;
+          const bdcRes = await fetch(bdcUrl);
+          if (bdcRes.ok) {
+            const bdc = await bdcRes.json();
+            const adminNames = (bdc.localityInfo && Array.isArray(bdc.localityInfo.administrative))
+              ? bdc.localityInfo.administrative.map(a => a.name)
+              : [];
+            if (!matchedDistrict) {
+              for (const cand of [bdc.city, bdc.locality, ...adminNames]) {
+                matchedDistrict = matchKeralaDistrict(cand);
+                if (matchedDistrict) break;
+              }
+            }
+            if (!locality) {
+              locality = [bdc.locality, bdc.city].filter(Boolean).filter((v, i, arr) => arr.indexOf(v) === i).join(", ");
+            }
+            if (!outsideLabel && !matchedDistrict) {
+              outsideLabel = [bdc.locality || bdc.city, bdc.principalSubdivision, bdc.countryName].filter(Boolean).join(", ");
+            }
+          }
+        } catch (_) {}
+      }
+
+      if (!matchedDistrict && isWithinKeralaBounds(Number(lat), Number(lon))) {
+        matchedDistrict = nearestKeralaDistrictByCoords(Number(lat), Number(lon));
+      }
+
+      return { matchedDistrict, locality, outsideLabel };
+    }
+
+    async function locateEnteredTown() {
+      const badge = document.getElementById("gpsStatusBadge");
+      const distEl = document.getElementById("sosDistrict");
+      const locInput = document.getElementById("sosLocationLabel");
+      const dist = (distEl?.value || "").trim();
+      const town = (locInput?.value || "").trim();
+      if (!town && !dist) {
+        toast("Enter a town/landmark or select a Kerala district first.", "err");
+        return;
+      }
+      badge.textContent = `Looking up coordinates for ${town ? town + ", " : ""}${dist}...`;
+      try {
+        const query = [town, dist, "Kerala", "India"].filter(Boolean).join(", ");
+        const url = `https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=in&q=${encodeURIComponent(query)}`;
+        const res = await fetch(url, { headers: { "Accept": "application/json" } });
+        if (!res.ok) throw new Error("Lookup failed");
+        const items = await res.json();
+        if (Array.isArray(items) && items.length > 0) {
+          const lat = Number(items[0].lat).toFixed(5);
+          const lon = Number(items[0].lon).toFixed(5);
+          document.getElementById("sosUserLat").value = lat;
+          document.getElementById("sosUserLon").value = lon;
+          const label = town ? `${dist} — ${town}` : dist;
+          badge.innerHTML = `<strong style="color:var(--teal);">Town location locked:</strong> ${escapeHtml(label)} (${lat}, ${lon})`;
+          renderHospitalAndDonorSearch();
+          toast(`Location locked to ${label}`, "ok");
+          return;
+        }
+      } catch (_) {}
+      // Fallback to Kerala district center coordinates
+      if (dist && DISTRICT_CENTERS[dist]) {
+        const [lat, lon] = DISTRICT_CENTERS[dist];
+        document.getElementById("sosUserLat").value = lat.toFixed(5);
+        document.getElementById("sosUserLon").value = lon.toFixed(5);
+        badge.innerHTML = `<strong style="color:var(--teal);">District center locked:</strong> ${escapeHtml(dist)}`;
+        renderHospitalAndDonorSearch();
+        toast(`Using ${dist} center coordinates.`, "info");
+      }
+    }
+
+    async function detectGpsLocation() {
+      const badge = document.getElementById("gpsStatusBadge");
+      const distEl = document.getElementById("sosDistrict");
+      const locInput = document.getElementById("sosLocationLabel");
+      if (!navigator.geolocation) {
+        badge.textContent = "Geolocation is not supported by this browser — choose your Kerala District or use Locate Entered Town.";
         toast("Geolocation not supported; choose your district.", "err");
         return;
       }
-      badge.textContent = "Detecting live GPS coordinates & address...";
-      navigator.geolocation.getCurrentPosition(
-        async (pos) => {
-          const lat = pos.coords.latitude.toFixed(5);
-          const lon = pos.coords.longitude.toFixed(5);
-          document.getElementById("sosUserLat").value = lat;
-          document.getElementById("sosUserLon").value = lon;
 
-          const distEl = document.getElementById("sosDistrict");
-          const locInput = document.getElementById("sosLocationLabel");
-          badge.innerHTML = `<strong style="color:var(--teal);">GPS Locked (${lat}, ${lon})</strong> &mdash; Looking up district &amp; landmark...`;
+      badge.textContent = "Detecting live GPS coordinates...";
+      try {
+        const { pos } = await getSmartGpsPosition((statusText) => {
+          badge.textContent = statusText;
+        });
+        const latNum = Number(pos.coords.latitude);
+        const lonNum = Number(pos.coords.longitude);
+        const lat = latNum.toFixed(5);
+        const lon = lonNum.toFixed(5);
+        const acc = Math.round(pos.coords.accuracy || 0);
 
-          try {
-            const geo = await reverseGeocodeKeralaLocation(lat, lon);
-            if (geo.matchedDistrict && distEl) {
-              distEl.value = geo.matchedDistrict;
-              distEl.dispatchEvent(new Event("change", { bubbles: true }));
-            }
-            if (geo.locality && locInput) {
-              locInput.value = geo.locality;
-            }
-            const distLabel = geo.matchedDistrict || distEl?.value || "Kerala";
-            const summaryLabel = geo.locality ? `${distLabel} — ${geo.locality}` : `${distLabel} (${lat}, ${lon})`;
-            badge.innerHTML = `<strong style="color:var(--teal);">Location detected:</strong> ${escapeHtml(summaryLabel)} (&plusmn;${Math.round(pos.coords.accuracy)}m)`;
-            toast(`Location detected: ${summaryLabel}`, "ok");
-          } catch (_) {
-            badge.innerHTML = `<strong style="color:var(--teal);">Live GPS Locked:</strong> ${lat}, ${lon} (&plusmn;${Math.round(pos.coords.accuracy)}m)`;
-            toast("Live GPS coordinates locked for nearest donor & blood bank ranking!", "ok");
-          }
-        },
-        (err) => {
-          let msg = "Unable to detect GPS location — please choose your Kerala district.";
-          if (err && err.code === 1) {
-            msg = "Location permission denied — enable Location access in your browser/device settings, or pick a district.";
-          } else if (err && err.code === 3) {
-            msg = "GPS request timed out — move to open sky or pick your Kerala district.";
-          }
-          badge.innerHTML = `<span style="color:var(--crimson);font-weight:600;">${escapeHtml(msg)}</span>`;
-          toast(msg, "err");
-        },
-        { enableHighAccuracy: true, timeout: 10000 }
-      );
+        badge.innerHTML = `<strong style="color:var(--teal);">Coordinates received (${lat}, ${lon})</strong> &mdash; Resolving Kerala district &amp; town...`;
+        const geo = await reverseGeocodeKeralaLocation(lat, lon);
+
+        // Guard against false desktop/Windows ISP locations pointing outside Kerala
+        if (!isWithinKeralaBounds(latNum, lonNum)) {
+          const where = geo.outsideLabel || `${lat}, ${lon}`;
+          badge.innerHTML = `<span style="color:var(--amber);font-weight:600;">Desktop/ISP network pointed outside Kerala (${escapeHtml(where)}, &plusmn;${Math.max(1, Math.round(acc / 1000))} km). Select your Kerala District &amp; Town above and tap &ldquo;Locate Entered Town&rdquo;, or use GPS on a smartphone.</span>`;
+          toast("Desktop network returned a location outside Kerala — please select District & Town.", "err");
+          return;
+        }
+
+        // Guard against very coarse Windows IP-hub estimates (> 25 km radius)
+        if (acc > 25000) {
+          const approx = [geo.matchedDistrict, geo.locality].filter(Boolean).join(" — ") || `${lat}, ${lon}`;
+          badge.innerHTML = `<span style="color:var(--amber);font-weight:600;">Coarse Windows/ISP estimate (&plusmn;${Math.round(acc / 1000)} km: ${escapeHtml(approx)}). Please verify your District &amp; Town and tap &ldquo;Locate Entered Town&rdquo; for accurate ranking.</span>`;
+          toast("Coarse network location on PC — verify District & Town.", "info");
+          return;
+        }
+
+        document.getElementById("sosUserLat").value = lat;
+        document.getElementById("sosUserLon").value = lon;
+
+        if (geo.matchedDistrict && distEl) {
+          distEl.value = geo.matchedDistrict;
+          distEl.dispatchEvent(new Event("change", { bubbles: true }));
+        }
+        if (geo.locality && locInput) {
+          locInput.value = geo.locality;
+        }
+
+        const distLabel = geo.matchedDistrict || distEl?.value || "Kerala";
+        const summaryLabel = geo.locality ? `${distLabel} — ${geo.locality}` : `${distLabel} (${lat}, ${lon})`;
+        if (acc > 2500) {
+          badge.innerHTML = `<strong style="color:var(--amber);">Approximate network location (&plusmn;${Math.round(acc / 1000)} km):</strong> ${escapeHtml(summaryLabel)} &mdash; verify District/Town if on a Windows PC.`;
+          toast(`Approximate location: ${summaryLabel}`, "info");
+        } else {
+          badge.innerHTML = `<strong style="color:var(--teal);">Location detected:</strong> ${escapeHtml(summaryLabel)} (&plusmn;${acc}m)`;
+          toast(`Location detected: ${summaryLabel}`, "ok");
+        }
+      } catch (err) {
+        let msg = "Unable to detect GPS location — choose your Kerala District & Town and tap Locate Entered Town.";
+        if (err && err.code === 1) {
+          msg = "Location permission denied — allow Location in iOS/Android/Browser settings, or select District & Town.";
+        } else if (err && err.code === 3) {
+          msg = "GPS timed out (weak indoor signal) — select District & Town and tap Locate Entered Town, or retry near a window.";
+        }
+        badge.innerHTML = `<span style="color:var(--crimson);font-weight:600;">${escapeHtml(msg)}</span>`;
+        toast(msg, "err");
+      }
     }
 
     async function loadDashboard(notifyFilter = false) {
@@ -2120,30 +2278,44 @@
       return null;
     }
 
-    function useNearMeForHospitalSearch() {
+    async function useNearMeForHospitalSearch() {
       const badge = document.getElementById("gpsStatusBadge");
       if (!navigator.geolocation) {
         toast("Geolocation not supported; using district filter.", "err");
         return;
       }
       toast("Detecting your location for nearest hospitals & donors...", "info");
-      navigator.geolocation.getCurrentPosition(
-        (pos) => {
-          const lat = pos.coords.latitude.toFixed(5);
-          const lon = pos.coords.longitude.toFixed(5);
-          document.getElementById("sosUserLat").value = lat;
-          document.getElementById("sosUserLon").value = lon;
-          if (badge) {
-            badge.innerHTML = `<strong style="color:var(--teal);">Live GPS Locked:</strong> ${lat}, ${lon} (&plusmn;${Math.round(pos.coords.accuracy)}m)`;
-          }
-          renderHospitalAndDonorSearch();
-          toast("Sorted hospitals, ICU beds & nearby donors by closest distance!", "ok");
-        },
-        (err) => {
-          toast(err && err.code === 1 ? "Location permission denied — enable Location or pick a district." : "Unable to detect GPS right now.", "err");
-        },
-        { enableHighAccuracy: true, timeout: 8000 }
-      );
+      try {
+        const { pos } = await getSmartGpsPosition();
+        const latNum = Number(pos.coords.latitude);
+        const lonNum = Number(pos.coords.longitude);
+        const lat = latNum.toFixed(5);
+        const lon = lonNum.toFixed(5);
+        const acc = Math.round(pos.coords.accuracy || 0);
+        if (!isWithinKeralaBounds(latNum, lonNum) || acc > 25000) {
+          toast("Desktop network returned an inaccurate/outside-Kerala location. Use District filter or search by town.", "err");
+          return;
+        }
+        document.getElementById("sosUserLat").value = lat;
+        document.getElementById("sosUserLon").value = lon;
+        const geo = await reverseGeocodeKeralaLocation(lat, lon);
+        if (geo.matchedDistrict) {
+          const distEl = document.getElementById("sosDistrict");
+          if (distEl) distEl.value = geo.matchedDistrict;
+        }
+        if (geo.locality) {
+          const locEl = document.getElementById("sosLocationLabel");
+          if (locEl && !locEl.value.trim()) locEl.value = geo.locality;
+        }
+        if (badge) {
+          const label = [geo.matchedDistrict, geo.locality].filter(Boolean).join(" — ") || `${lat}, ${lon}`;
+          badge.innerHTML = `<strong style="color:var(--teal);">Location detected:</strong> ${escapeHtml(label)} (&plusmn;${acc}m)`;
+        }
+        renderHospitalAndDonorSearch();
+        toast("Sorted hospitals, ICU beds & nearby donors by closest distance!", "ok");
+      } catch (err) {
+        toast(err && err.code === 1 ? "Location permission denied — enable Location or pick a district." : "GPS timed out indoors — try searching your district or town.", "err");
+      }
     }
 
     function clearHospitalAreaSearch() {
