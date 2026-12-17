@@ -312,6 +312,71 @@
     }
 
     .hidden { display: none !important; }
+    .sos-mobile-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      width: 100%;
+    }
+    .sos-desktop-table {
+      display: none;
+      width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+    .sos-mobile-card {
+      background: #ffffff;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      box-shadow: var(--shadow);
+    }
+    .sos-action-row {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      width: 100%;
+      margin-top: 6px;
+    }
+    .sos-action-btn {
+      white-space: nowrap;
+      min-height: 44px;
+      padding: 10px 16px;
+      font-size: 14px;
+      font-weight: 600;
+      justify-content: center;
+      width: 100%;
+    }
+    .sos-actions-cell {
+      min-width: 195px;
+      white-space: nowrap;
+    }
+    .sos-desktop-actions {
+      display: flex;
+      gap: 6px;
+      flex-wrap: nowrap;
+      align-items: center;
+    }
+    .sos-desktop-actions .btn {
+      white-space: nowrap;
+    }
+    @media (min-width: 480px) {
+      .sos-action-row {
+        flex-direction: row;
+        flex-wrap: wrap;
+      }
+      .sos-action-btn {
+        width: auto;
+        flex: 1 1 0;
+      }
+    }
+    @media (min-width: 768px) {
+      .sos-mobile-list { display: none; }
+      .sos-desktop-table { display: block; }
+    }
     @media (max-width: 768px) {
       input, select, textarea {
         font-size: 16px;
@@ -434,7 +499,8 @@
           </div>
           <span class="pill pill-blue">Doctor Role</span>
         </div>
-        <div class="table-wrap">
+        <div id="doctorSosCards" class="sos-mobile-list"></div>
+        <div class="table-wrap sos-desktop-table">
           <table>
             <thead>
               <tr>
@@ -442,7 +508,7 @@
                 <th>Blood</th>
                 <th>Urgency</th>
                 <th>Status</th>
-                <th>Doctor Actions</th>
+                <th class="sos-actions-cell">Doctor Actions</th>
               </tr>
             </thead>
             <tbody id="doctorSosBody"></tbody>
@@ -590,7 +656,8 @@
           </div>
           <span class="pill pill-purple">Admin Role</span>
         </div>
-        <div class="table-wrap">
+        <div id="adminSosCards" class="sos-mobile-list"></div>
+        <div class="table-wrap sos-desktop-table">
           <table>
             <thead>
               <tr>
@@ -598,7 +665,7 @@
                 <th>Blood</th>
                 <th>Urgency</th>
                 <th>Status</th>
-                <th>Admin Actions</th>
+                <th class="sos-actions-cell">Admin Actions</th>
               </tr>
             </thead>
             <tbody id="adminSosBody"></tbody>
@@ -786,10 +853,10 @@
       dashboardData = await apiFetch("/api/dashboard-data");
       updateRoleUI();
       if (currentUser?.role === "doctor") {
-        renderSosQueueTable("doctorSosBody");
+        renderSosQueueTable("doctorSosBody", "doctorSosCards");
       }
       if (currentUser?.role === "admin") {
-        renderSosQueueTable("adminSosBody");
+        renderSosQueueTable("adminSosBody", "adminSosCards");
         await loadAdminNotifications(false);
         startAdminNotifPolling();
         await loadAuditLogs();
@@ -920,48 +987,97 @@
 
     setInterval(updateGoldenTimers, 1000);
 
-    function renderSosQueueTable(tbodyId) {
+    function renderSosQueueTable(tbodyId, mobileContainerId) {
       const tbody = document.getElementById(tbodyId);
-      if (!tbody) return;
+      const mobileBox = mobileContainerId ? document.getElementById(mobileContainerId) : null;
       const list = dashboardData?.all_sos || [];
       if (!list.length) {
-        tbody.innerHTML = `<tr><td colspan="5" style="color:var(--muted);">No SOS requests found.</td></tr>`;
+        if (tbody) tbody.innerHTML = `<tr><td colspan="5" style="color:var(--muted);">No SOS requests found.</td></tr>`;
+        if (mobileBox) mobileBox.innerHTML = `<div style="color:var(--muted);font-size:13px;">No SOS requests found.</div>`;
         return;
       }
-      tbody.innerHTML = list.map(sos => {
-        const urgCls = sos.urgency.startsWith("Critical") ? "pill-red" : (sos.urgency.startsWith("Urgent") ? "pill-amber" : "pill-blue");
-        const stCls = sos.status === "Fulfilled" ? "pill-green" : (sos.status === "Donor En Route" ? "pill-green" : (sos.status === "Verified & Dispatched" ? "pill-blue" : "pill-amber"));
-        const bikerBadge = sos.biker_network_alerted
-          ? `<span class="pill pill-blue" style="margin-top:4px;">Bikers Alerted</span>`
-          : `<span class="pill pill-amber" style="margin-top:4px;">Biker Alert Off</span>`;
-        const etaBadge = sos.accepted_donor_name
-          ? `<span class="pill pill-green" style="margin-top:4px;">${escapeHtml(sos.accepted_donor_name)} &bull; ETA ${sos.accepted_eta_minutes}m</span>`
-          : "";
-        const timerBadge = sos.status !== "Fulfilled" && sos.golden_hour_deadline
-          ? `<div style="margin-top:4px;"><span class="pill pill-amber golden-timer" data-deadline="${escapeHtml(sos.golden_hour_deadline)}">Golden Hour: ${formatGoldenRemaining(sos.golden_hour_deadline)}</span></div>`
-          : "";
-        const canVerify = sos.status === "Pending Verification" || sos.status === "Broadcasted";
-        const actions = sos.status !== "Fulfilled"
-          ? `<div style="display:flex;gap:6px;flex-wrap:wrap;">
-              ${canVerify ? `<button class="btn btn-purple btn-sm" onclick="adminVerifySos(${sos.id}, 'Verified & Dispatched')">Verify &amp; Dispatch</button>` : ""}
-              <button class="btn btn-emerald btn-sm" onclick="adminVerifySos(${sos.id}, 'Fulfilled')">Mark Fulfilled</button>
-            </div>`
-          : `<span style="color:var(--muted);font-size:12px;">Completed</span>`;
-        return `
-          <tr>
-            <td>
-              <span class="pill pill-purple" style="margin-bottom:4px;">${escapeHtml(sos.tracking_code || ("HNX-SOS-" + (100 + sos.id)))}</span><br/>
-              <strong>${escapeHtml(sos.patient_name)}</strong> (${sos.units_needed}u)<br/>
-              <span style="font-size:11px;color:var(--muted);">${escapeHtml(sos.hospital_name)} &bull; ${escapeHtml(sos.district)} &bull; ${escapeHtml(sos.contact_phone)}</span><br/>
-              ${bikerBadge} ${etaBadge}
-            </td>
-            <td><span class="blood-chip">${escapeHtml(sos.blood_group)}</span></td>
-            <td><span class="pill ${urgCls}">${escapeHtml(sos.urgency)}</span>${timerBadge}</td>
-            <td><span class="pill ${stCls}">${escapeHtml(sos.status)}</span></td>
-            <td>${actions}</td>
-          </tr>
-        `;
-      }).join("");
+
+      if (tbody) {
+        tbody.innerHTML = list.map(sos => {
+          const urgCls = sos.urgency.startsWith("Critical") ? "pill-red" : (sos.urgency.startsWith("Urgent") ? "pill-amber" : "pill-blue");
+          const stCls = sos.status === "Fulfilled" ? "pill-green" : (sos.status === "Donor En Route" ? "pill-green" : (sos.status === "Verified & Dispatched" ? "pill-blue" : "pill-amber"));
+          const bikerBadge = sos.biker_network_alerted
+            ? `<span class="pill pill-blue" style="margin-top:4px;">Bikers Alerted</span>`
+            : `<span class="pill pill-amber" style="margin-top:4px;">Biker Alert Off</span>`;
+          const etaBadge = sos.accepted_donor_name
+            ? `<span class="pill pill-green" style="margin-top:4px;">${escapeHtml(sos.accepted_donor_name)} &bull; ETA ${sos.accepted_eta_minutes}m</span>`
+            : "";
+          const timerBadge = sos.status !== "Fulfilled" && sos.golden_hour_deadline
+            ? `<div style="margin-top:4px;"><span class="pill pill-amber golden-timer" data-deadline="${escapeHtml(sos.golden_hour_deadline)}">Golden Hour: ${formatGoldenRemaining(sos.golden_hour_deadline)}</span></div>`
+            : "";
+          const canVerify = sos.status === "Pending Verification" || sos.status === "Broadcasted";
+          const actions = sos.status !== "Fulfilled"
+            ? `<div class="sos-desktop-actions">
+                ${canVerify ? `<button type="button" class="btn btn-purple btn-sm" onclick="adminVerifySos(${sos.id}, 'Verified & Dispatched')">Verify &amp; Dispatch</button>` : ""}
+                <button type="button" class="btn btn-emerald btn-sm" onclick="adminVerifySos(${sos.id}, 'Fulfilled')">Mark Fulfilled</button>
+              </div>`
+            : `<span style="color:var(--muted);font-size:12px;">Completed</span>`;
+          return `
+            <tr>
+              <td>
+                <span class="pill pill-purple" style="margin-bottom:4px;">${escapeHtml(sos.tracking_code || ("HNX-SOS-" + (100 + sos.id)))}</span><br/>
+                <strong>${escapeHtml(sos.patient_name)}</strong> (${sos.units_needed}u)<br/>
+                <span style="font-size:11px;color:var(--muted);">${escapeHtml(sos.hospital_name)} &bull; ${escapeHtml(sos.district)} &bull; ${escapeHtml(sos.contact_phone)}</span><br/>
+                ${bikerBadge} ${etaBadge}
+              </td>
+              <td><span class="blood-chip">${escapeHtml(sos.blood_group)}</span></td>
+              <td><span class="pill ${urgCls}">${escapeHtml(sos.urgency)}</span>${timerBadge}</td>
+              <td><span class="pill ${stCls}">${escapeHtml(sos.status)}</span></td>
+              <td class="sos-actions-cell">${actions}</td>
+            </tr>
+          `;
+        }).join("");
+      }
+
+      if (mobileBox) {
+        mobileBox.innerHTML = list.map(sos => {
+          const code = sos.tracking_code || ("HNX-SOS-" + (100 + sos.id));
+          const urgCls = sos.urgency.startsWith("Critical") ? "pill-red" : (sos.urgency.startsWith("Urgent") ? "pill-amber" : "pill-blue");
+          const stCls = sos.status === "Fulfilled" ? "pill-green" : (sos.status === "Donor En Route" ? "pill-green" : (sos.status === "Verified & Dispatched" ? "pill-blue" : "pill-amber"));
+          const bikerBadge = sos.biker_network_alerted
+            ? `<span class="pill pill-blue">Bikers Alerted</span>`
+            : `<span class="pill pill-amber">Biker Alert Off</span>`;
+          const etaBadge = sos.accepted_donor_name
+            ? `<span class="pill pill-green">${escapeHtml(sos.accepted_donor_name)} &bull; ETA ${sos.accepted_eta_minutes}m</span>`
+            : "";
+          const timerBadge = sos.status !== "Fulfilled" && sos.golden_hour_deadline
+            ? `<span class="pill pill-amber golden-timer" data-deadline="${escapeHtml(sos.golden_hour_deadline)}">Golden Hour: ${formatGoldenRemaining(sos.golden_hour_deadline)}</span>`
+            : "";
+          const canVerify = sos.status === "Pending Verification" || sos.status === "Broadcasted";
+          const mobileActions = sos.status !== "Fulfilled"
+            ? `<div class="sos-action-row">
+                ${canVerify ? `<button type="button" class="btn btn-purple sos-action-btn" onclick="adminVerifySos(${sos.id}, 'Verified & Dispatched')">Verify &amp; Dispatch</button>` : ""}
+                <button type="button" class="btn btn-emerald sos-action-btn" onclick="adminVerifySos(${sos.id}, 'Fulfilled')">Mark Fulfilled</button>
+              </div>`
+            : `<div style="font-size:12px;color:var(--muted);font-weight:600;">Completed</div>`;
+          return `
+            <div class="sos-mobile-card">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                <span class="pill pill-purple">${escapeHtml(code)}</span>
+                <span class="blood-chip">${escapeHtml(sos.blood_group)} &bull; ${sos.units_needed}u</span>
+              </div>
+              <div>
+                <strong style="font-size:15px;color:var(--navy);">${escapeHtml(sos.patient_name)}</strong>
+                <div style="font-size:12px;color:var(--muted);margin-top:2px;">${escapeHtml(sos.hospital_name)} &bull; ${escapeHtml(sos.district)}</div>
+                <div style="font-size:12px;color:var(--muted);margin-top:2px;">${escapeHtml(sos.contact_phone)}</div>
+              </div>
+              <div style="display:flex;flex-wrap:wrap;gap:6px;">
+                <span class="pill ${urgCls}">${escapeHtml(sos.urgency)}</span>
+                <span class="pill ${stCls}">${escapeHtml(sos.status)}</span>
+                ${timerBadge}
+                ${bikerBadge}
+                ${etaBadge}
+              </div>
+              ${mobileActions}
+            </div>
+          `;
+        }).join("");
+      }
     }
 
     async function submitNurseUpdate(e) {

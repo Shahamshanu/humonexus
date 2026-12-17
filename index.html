@@ -314,13 +314,56 @@
 
     /* Scroll Reveal & Smooth Tab/Card Transitions */
     .reveal {
+      opacity: 1;
+      transform: none;
+      transition: opacity 0.4s cubic-bezier(0.22, 1, 0.36, 1), transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .reveal.will-reveal {
       opacity: 0;
-      transform: translateY(14px);
-      transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1), transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+      transform: translateY(12px);
     }
     .reveal.is-visible {
       opacity: 1;
       transform: translateY(0);
+    }
+    .responsive-cards-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+      width: 100%;
+    }
+    @media (min-width: 768px) {
+      .responsive-cards-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+    @media (min-width: 1024px) {
+      .responsive-cards-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+    }
+    .feed-card {
+      background: var(--surface-alt);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+      min-width: 0;
+      transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
+    }
+    .feed-card:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-sm);
+      border-color: rgba(13, 148, 136, 0.35);
+    }
+    .tap-btn {
+      min-height: 44px;
+      padding: 10px 14px;
+      justify-content: center;
+      white-space: nowrap;
     }
     .tab-panel {
       animation: tabFadeIn 0.34s cubic-bezier(0.22, 1, 0.36, 1);
@@ -1140,14 +1183,14 @@
       <!-- Blood Group Level Tiles with Animated Progress Bars -->
       <div class="blood-tiles" id="bloodGroupTiles"></div>
 
-      <div class="glass-card card reveal">
+      <div class="glass-card card" style="display:block;width:100%;overflow:visible;">
         <div class="card-header">
           <div>
             <div class="card-title">Kerala District Blood Inventory Matrix</div>
             <div class="card-sub">Live hospital unit counts across districts (critical low &lt; 5 units highlighted)</div>
           </div>
         </div>
-        <div class="table-wrap">
+        <div class="table-wrap" style="width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;">
           <table class="matrix-table">
             <thead>
               <tr>
@@ -1162,52 +1205,26 @@
         </div>
       </div>
 
-      <div class="grid-2">
-        <div class="glass-card card reveal">
-          <div class="card-header">
-            <div>
-              <div class="card-title">Verified Eligible Blood Donors</div>
-              <div class="card-sub">Filtered by blood group &amp; district &bull; Donors in 90-day medical cooldown are automatically hidden</div>
-            </div>
-            <span class="pill pill-teal" id="eligibleBadge"><span class="pill-dot pulse"></span> 0 Eligible</span>
+      <div class="glass-card card" id="verifiedDonorsSection" style="display:block;width:100%;overflow:visible;">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Verified Eligible Blood Donors</div>
+            <div class="card-sub">Filtered by blood group &amp; district &bull; Donors in 90-day medical cooldown are automatically hidden</div>
           </div>
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Donor</th>
-                  <th>Group</th>
-                  <th>District</th>
-                  <th>Eligibility</th>
-                </tr>
-              </thead>
-              <tbody id="donorsTableBody"></tbody>
-            </table>
-          </div>
+          <span class="pill pill-teal" id="eligibleBadge"><span class="pill-dot pulse"></span> 0 Eligible</span>
         </div>
+        <div id="donorsCardsContainer" class="responsive-cards-grid"></div>
+      </div>
 
-        <div class="glass-card card reveal">
-          <div class="card-header">
-            <div>
-              <div class="card-title">Live Emergency Blood SOS Feed</div>
-              <div class="card-sub">Active requests across Kerala &bull; Sorted by clinical urgency</div>
-            </div>
-            <button class="btn btn-crimson btn-sm" onclick="openSosSection()">+ Request Blood (SOS)</button>
+      <div class="glass-card card" id="liveSosFeedSection" style="display:block;width:100%;overflow:visible;">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Live Emergency Blood SOS Feed</div>
+            <div class="card-sub">Active requests across Kerala &bull; Sorted by clinical urgency</div>
           </div>
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Patient &amp; Hospital</th>
-                  <th>Blood</th>
-                  <th>Urgency</th>
-                  <th>Status</th>
-                </tr>
-              </thead>
-              <tbody id="sosTableBodyOverview"></tbody>
-            </table>
-          </div>
+          <button class="btn btn-crimson btn-sm tap-btn" onclick="openSosSection()">+ Request Blood (SOS)</button>
         </div>
+        <div id="sosFeedCardsContainer" class="responsive-cards-grid"></div>
       </div>
     </section>
 
@@ -1396,19 +1413,35 @@
     const BLOOD_GROUPS = ["A+", "A-", "B+", "B-", "O+", "O-", "AB+", "AB-"];
     let dashboardData = null;
 
-    const revealObserver = new IntersectionObserver((entries) => {
-      entries.forEach(entry => {
-        if (entry.isIntersecting) {
-          entry.target.classList.add("is-visible");
-          revealObserver.unobserve(entry.target);
-        }
-      });
-    }, { threshold: 0.08 });
+    const revealObserver = typeof IntersectionObserver !== "undefined"
+      ? new IntersectionObserver((entries) => {
+          entries.forEach(entry => {
+            if (entry.isIntersecting) {
+              entry.target.classList.add("is-visible");
+              entry.target.classList.remove("will-reveal");
+              revealObserver.unobserve(entry.target);
+            }
+          });
+        }, { threshold: 0.01 })
+      : null;
 
     function observeReveals() {
       document.querySelectorAll(".reveal").forEach(el => {
-        if (!el.classList.contains("is-visible")) revealObserver.observe(el);
+        if (!revealObserver) {
+          el.classList.add("is-visible");
+          return;
+        }
+        if (!el.classList.contains("is-visible")) {
+          el.classList.add("will-reveal");
+          revealObserver.observe(el);
+        }
       });
+      setTimeout(() => {
+        document.querySelectorAll(".reveal.will-reveal").forEach(el => {
+          el.classList.add("is-visible");
+          el.classList.remove("will-reveal");
+        });
+      }, 650);
     }
 
     function animateCounter(id, target) {
@@ -1751,34 +1784,80 @@
       }).join("");
 
       const sosRowsHtml = renderSosRows(d.all_sos);
-      document.getElementById("sosTableBodyOverview").innerHTML = sosRowsHtml;
-      document.getElementById("sosTableBodyFull").innerHTML = sosRowsHtml;
+      const sosFullBody = document.getElementById("sosTableBodyFull");
+      if (sosFullBody) sosFullBody.innerHTML = sosRowsHtml;
+
+      const sosFeedEl = document.getElementById("sosFeedCardsContainer");
+      if (sosFeedEl) {
+        const list = d.all_sos || [];
+        sosFeedEl.innerHTML = list.length
+          ? list.map((sos, idx) => {
+            const isCrit = sos.urgency.startsWith("Critical") && sos.status !== "Fulfilled";
+            const urgCls = isCrit ? "pill-sos-critical" : (sos.urgency.startsWith("Urgent") ? "pill-amber" : "pill-blue");
+            const stCls = sos.status === "Fulfilled" ? "pill-green" : (sos.status === "Donor En Route" ? "pill-teal" : (sos.status === "Verified & Dispatched" ? "pill-blue" : "pill-amber"));
+            const code = sos.tracking_code || `HNX-SOS-${100 + sos.id}`;
+            const timerBadge = sos.status !== "Fulfilled" && sos.golden_hour_deadline
+              ? `<span class="pill pill-amber golden-timer" data-deadline="${escapeHtml(sos.golden_hour_deadline)}">Golden Hour: ${formatGoldenRemaining(sos.golden_hour_deadline)}</span>`
+              : "";
+            const etaLine = sos.accepted_donor_name
+              ? `<span class="pill pill-green">${escapeHtml(sos.accepted_donor_name)} &bull; ETA ${sos.accepted_eta_minutes}m</span>`
+              : "";
+            return `
+              <div class="feed-card anim-enter" style="animation-delay:${Math.min(idx, 10) * 35}ms">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                  <button type="button" class="pill pill-purple" style="border:none;cursor:pointer;" onclick="quickTrackSos('${escapeHtml(code)}')">${escapeHtml(code)}</button>
+                  <span class="blood-chip">${escapeHtml(sos.blood_group)}</span>
+                </div>
+                <div>
+                  <strong style="font-size:15px;color:var(--navy);">${escapeHtml(sos.patient_name)}</strong>
+                  <span style="font-size:12px;color:var(--muted);">(${sos.units_needed} units)</span>
+                  <div style="font-size:12px;color:var(--muted);margin-top:3px;">${escapeHtml(sos.hospital_name)} &bull; ${escapeHtml(sos.district)}</div>
+                  <div style="font-size:12px;color:var(--muted);margin-top:2px;">${escapeHtml(sos.contact_phone)} ${sos.biker_network_alerted ? "&bull; Bikers Alerted" : ""}</div>
+                </div>
+                <div style="display:flex;flex-wrap:wrap;gap:6px;">
+                  <span class="pill ${urgCls}">${isCrit ? '<span class="pill-dot pulse"></span>' : ''}${escapeHtml(sos.urgency)}</span>
+                  <span class="pill ${stCls}">${escapeHtml(sos.status)}</span>
+                  ${timerBadge}
+                  ${etaLine}
+                </div>
+                <div style="display:flex;flex-wrap:wrap;gap:8px;">
+                  <a class="btn btn-teal btn-sm tap-btn" style="flex:1;" href="tel:${escapeHtml(sos.contact_phone)}">Call Requester</a>
+                  <button type="button" class="btn btn-outline btn-sm tap-btn" style="flex:1;" onclick="quickTrackSos('${escapeHtml(code)}')">Track Live</button>
+                </div>
+              </div>
+            `;
+          }).join("")
+          : `<div style="color:var(--muted);font-size:13px;">No SOS alerts match the current filter.</div>`;
+      }
 
       document.getElementById("eligibleBadge").innerHTML = `<span class="pill-dot pulse"></span> ${d.eligible_donors.length} Eligible`;
-      const donorBody = document.getElementById("donorsTableBody");
-      donorBody.innerHTML = d.eligible_donors.length
-        ? d.eligible_donors.map(u => {
-          const waMsg = `Urgent Blood Request on HUMONEXUS: Need ${u.blood_group} blood in ${u.district}. Are you available to donate?`;
-          const waHref = buildWhatsAppUrl(u.phone, waMsg);
-          return `
-          <tr>
-            <td>
-              <strong>${escapeHtml(u.name)}</strong><br/>
-              <span style="font-size:11px;color:var(--muted);">${escapeHtml(u.phone)}</span><br/>
-              <span class="pill pill-teal" style="margin-top:4px;"><span class="pill-dot pulse"></span> ${u.is_available_now ? "Available Now" : "Scheduled"} &bull; ${escapeHtml(u.availability_window || "24/7 Emergency")}</span>
-            </td>
-            <td><span class="blood-chip">${escapeHtml(u.blood_group)}</span></td>
-            <td>${escapeHtml(u.district)}</td>
-            <td>
-              <div style="display:flex;flex-wrap:wrap;gap:6px;">
-                <a class="btn btn-teal btn-sm" href="tel:${escapeHtml(u.phone)}">Call Donor</a>
-                <a class="btn btn-whatsapp btn-sm" href="${waHref}" target="_blank" rel="noopener">WhatsApp Alert</a>
+      const donorsContainer = document.getElementById("donorsCardsContainer");
+      if (donorsContainer) {
+        donorsContainer.innerHTML = d.eligible_donors.length
+          ? d.eligible_donors.map((u, idx) => {
+            const waMsg = `Urgent Blood Request on HUMONEXUS: Need ${u.blood_group} blood in ${u.district}. Are you available to donate?`;
+            const waHref = buildWhatsAppUrl(u.phone, waMsg);
+            return `
+              <div class="feed-card anim-enter" style="animation-delay:${Math.min(idx, 12) * 25}ms">
+                <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+                  <div>
+                    <strong style="font-size:15px;color:var(--navy);">${escapeHtml(u.name)}</strong>
+                    <div style="font-size:12px;color:var(--muted);margin-top:2px;">${escapeHtml(u.district)} &bull; ${escapeHtml(u.phone)}</div>
+                  </div>
+                  <span class="blood-chip">${escapeHtml(u.blood_group)}</span>
+                </div>
+                <div style="display:flex;flex-wrap:wrap;gap:6px;">
+                  <span class="pill pill-teal"><span class="pill-dot pulse"></span> ${u.is_available_now ? "Available Now" : "Scheduled"} &bull; ${escapeHtml(u.availability_window || "24/7 Emergency")}</span>
+                </div>
+                <div style="display:flex;flex-wrap:wrap;gap:8px;">
+                  <a class="btn btn-teal btn-sm tap-btn" style="flex:1;" href="tel:${escapeHtml(u.phone)}">Call Donor</a>
+                  <a class="btn btn-whatsapp btn-sm tap-btn" style="flex:1;" href="${waHref}" target="_blank" rel="noopener">WhatsApp Alert</a>
+                </div>
               </div>
-            </td>
-          </tr>
-        `;
-        }).join("")
-        : `<tr><td colspan="4" style="color:var(--muted);">No eligible donors match this filter.</td></tr>`;
+            `;
+          }).join("")
+          : `<div style="color:var(--muted);font-size:13px;">No eligible donors match this filter.</div>`;
+      }
 
       const organBody = document.getElementById("organRegistryBody");
       organBody.innerHTML = d.organ_registry.map(o => `

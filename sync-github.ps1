@@ -72,7 +72,9 @@ if (-not $origin) {
 }
 
 & $git add -A
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 $status = & $git status --porcelain
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 if (-not $status) {
     Write-Host "Working tree clean. Pushing any unpushed commits..." -ForegroundColor Green
     & $git push -u origin main
@@ -84,5 +86,7 @@ if (-not $Message) {
 }
 
 & $git commit -m $Message
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 & $git push -u origin main
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 Write-Host "Synced to GitHub successfully!" -ForegroundColor Green
