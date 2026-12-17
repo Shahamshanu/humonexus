@@ -10,33 +10,68 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    (function () {
+      try {
+        var pref = localStorage.getItem("theme") || "auto";
+        var prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+        var isDark = pref === "dark" || (pref === "auto" && prefersDark);
+        document.documentElement.classList.toggle("dark", isDark);
+        document.documentElement.setAttribute("data-theme-pref", pref);
+      } catch (_) {}
+    })();
+  </script>
   <style>
     :root {
-      --bg: #F4F8FB;
-      --surface: rgba(255, 255, 255, 0.90);
-      --surface-solid: #ffffff;
-      --surface-alt: #f8fafc;
+      --bg: #e9f2f9;
+      --surface: rgba(255, 255, 255, 0.68);
+      --surface-solid: rgba(255, 255, 255, 0.92);
+      --surface-alt: rgba(248, 250, 252, 0.72);
+      --glass-border: rgba(255, 255, 255, 0.52);
+      --glass-highlight: rgba(255, 255, 255, 0.72);
       --ink: #0f172a;
       --muted: #475569;
-      --line: rgba(226, 232, 240, 0.85);
+      --line: rgba(148, 163, 184, 0.28);
       --navy: #0B192C;
       --navy-mid: #102542;
       --teal: #0d9488;
       --cyan: #0891b2;
-      --teal-soft: #f0fdfa;
+      --teal-soft: rgba(240, 253, 250, 0.78);
       --crimson: #E11D48;
-      --crimson-soft: #fff1f2;
+      --crimson-soft: rgba(255, 241, 242, 0.85);
       --emerald: #059669;
-      --emerald-soft: #ecfdf5;
+      --emerald-soft: rgba(236, 253, 245, 0.85);
       --amber: #d97706;
-      --amber-soft: #fffbeb;
+      --amber-soft: rgba(255, 251, 235, 0.88);
       --blue: #0284c7;
-      --blue-soft: #f0f9ff;
+      --blue-soft: rgba(240, 249, 255, 0.85);
       --purple: #7c3aed;
-      --purple-soft: #f5f3ff;
-      --radius: 14px;
-      --shadow-sm: 0 2px 10px rgba(11, 25, 44, 0.05);
-      --shadow-xl: 0 20px 35px -10px rgba(11, 25, 44, 0.12), 0 8px 16px -6px rgba(13, 148, 136, 0.08);
+      --purple-soft: rgba(245, 243, 255, 0.85);
+      --radius: 20px;
+      --shadow-sm: 0 10px 28px rgba(11, 25, 44, 0.08), inset 0 1px 0 var(--glass-highlight);
+      --shadow-xl: 0 22px 42px -12px rgba(11, 25, 44, 0.16), 0 8px 18px -6px rgba(13, 148, 136, 0.12), inset 0 1px 0 var(--glass-highlight);
+    }
+
+    html.dark {
+      --bg: #060d1a;
+      --surface: rgba(15, 28, 48, 0.68);
+      --surface-solid: rgba(15, 28, 48, 0.94);
+      --surface-alt: rgba(22, 39, 66, 0.72);
+      --glass-border: rgba(255, 255, 255, 0.13);
+      --glass-highlight: rgba(255, 255, 255, 0.09);
+      --ink: #f1f5f9;
+      --muted: #94a3b8;
+      --line: rgba(148, 163, 184, 0.22);
+      --navy: #f8fafc;
+      --navy-mid: #e2e8f0;
+      --teal-soft: rgba(13, 148, 136, 0.16);
+      --crimson-soft: rgba(225, 29, 72, 0.18);
+      --emerald-soft: rgba(5, 150, 105, 0.18);
+      --amber-soft: rgba(217, 119, 6, 0.20);
+      --blue-soft: rgba(2, 132, 199, 0.18);
+      --purple-soft: rgba(124, 58, 237, 0.20);
+      --shadow-sm: 0 14px 32px rgba(0, 0, 0, 0.42), inset 0 1px 0 var(--glass-highlight);
+      --shadow-xl: 0 24px 48px -10px rgba(0, 0, 0, 0.58), inset 0 1px 0 var(--glass-highlight);
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -51,10 +86,10 @@
       font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Ubuntu, "Liberation Sans", sans-serif;
       background-color: var(--bg);
       background-image:
-        radial-gradient(at 10% 0%, rgba(13, 148, 136, 0.07) 0px, transparent 50%),
-        radial-gradient(at 90% 10%, rgba(8, 145, 178, 0.07) 0px, transparent 45%),
-        radial-gradient(rgba(11, 25, 44, 0.04) 1px, transparent 1px);
-      background-size: 100% 100%, 100% 100%, 24px 24px;
+        radial-gradient(at 10% 8%, rgba(13, 148, 136, 0.20) 0px, transparent 48%),
+        radial-gradient(at 88% 12%, rgba(8, 145, 178, 0.18) 0px, transparent 46%),
+        radial-gradient(at 50% 92%, rgba(225, 29, 72, 0.10) 0px, transparent 50%);
+      background-attachment: fixed;
       color: var(--ink);
       line-height: 1.55;
       overflow-x: clip;
@@ -63,24 +98,53 @@
       -webkit-overflow-scrolling: touch;
       padding-bottom: env(safe-area-inset-bottom);
       -webkit-font-smoothing: antialiased;
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+    html.dark body {
+      background-image:
+        radial-gradient(at 12% 8%, rgba(13, 148, 136, 0.24) 0px, transparent 48%),
+        radial-gradient(at 88% 14%, rgba(56, 189, 248, 0.16) 0px, transparent 46%),
+        radial-gradient(at 50% 92%, rgba(225, 29, 72, 0.14) 0px, transparent 52%);
     }
     h1, h2, h3, .card-title, .kpi-val {
       font-family: "Plus Jakarta Sans", "Inter", sans-serif;
     }
     .tabular { font-variant-numeric: tabular-nums; }
 
-    /* Top Header */
+    /* Top Header (Liquid Glass) */
     .topbar {
-      background: rgba(11, 25, 44, 0.96);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
+      background: rgba(11, 25, 44, 0.80);
+      backdrop-filter: blur(20px) saturate(180%);
+      -webkit-backdrop-filter: blur(20px) saturate(180%);
       color: #fff;
       padding: calc(14px + env(safe-area-inset-top)) calc(24px + env(safe-area-inset-right)) 14px calc(24px + env(safe-area-inset-left));
-      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.16);
       position: relative;
       z-index: 40;
-      box-shadow: 0 4px 20px rgba(11, 25, 44, 0.16);
+      box-shadow: 0 10px 30px rgba(11, 25, 44, 0.20);
       transition: background-color 0.25s ease, box-shadow 0.25s ease;
+    }
+    html.dark .topbar {
+      background: rgba(6, 13, 26, 0.82);
+      border-bottom-color: rgba(255, 255, 255, 0.12);
+    }
+    .theme-select {
+      width: auto;
+      min-width: 102px;
+      min-height: 36px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      background: rgba(255, 255, 255, 0.12);
+      color: #f8fafc;
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      backdrop-filter: blur(10px);
+      cursor: pointer;
+    }
+    .theme-select option {
+      background: #0f1c30;
+      color: #f8fafc;
     }
     .topbar-inner {
       max-width: 1380px;
@@ -252,29 +316,39 @@
     }
     .btn-crimson:hover { background: #be123c; transform: translateY(-1px); }
     .btn-outline {
-      background: rgba(255, 255, 255, 0.92);
+      background: var(--surface-solid);
       color: var(--ink);
       border: 1px solid var(--line);
+      backdrop-filter: blur(10px);
     }
-    .btn-outline:hover { background: #fff; border-color: rgba(13, 148, 136, 0.45); }
+    .btn-outline:hover { background: var(--surface-alt); border-color: rgba(13, 148, 136, 0.45); }
     .btn-ghost-light {
-      background: rgba(255, 255, 255, 0.1);
+      background: rgba(255, 255, 255, 0.12);
       color: #fff;
-      border: 1px solid rgba(255, 255, 255, 0.25);
-      backdrop-filter: blur(6px);
+      border: 1px solid rgba(255, 255, 255, 0.26);
+      backdrop-filter: blur(10px);
     }
-    .btn-ghost-light:hover { background: rgba(255, 255, 255, 0.18); transform: translateY(-1px); }
+    .btn-ghost-light:hover { background: rgba(255, 255, 255, 0.22); transform: translateY(-1px); }
 
     input, select, textarea {
       width: 100%;
       padding: 9px 11px;
       border: 1px solid var(--line);
-      border-radius: 9px;
+      border-radius: 12px;
       font-size: 13px;
       font-family: inherit;
-      background: rgba(255, 255, 255, 0.95);
+      background: var(--surface-solid);
       color: var(--ink);
-      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+    }
+    html.dark input, html.dark select, html.dark textarea {
+      background: rgba(10, 20, 36, 0.85);
+      color: #f1f5f9;
+      border-color: rgba(255, 255, 255, 0.16);
+    }
+    html.dark select option {
+      background: #0f1c30;
+      color: #f1f5f9;
     }
     input:focus, select:focus, textarea:focus {
       outline: none;
@@ -296,15 +370,15 @@
       padding: 0 20px;
     }
 
-    /* Frosted Glass Cards & Motion */
+    /* Liquid Glass Cards & Motion */
     .glass-card {
       background: var(--surface);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      border: 1px solid var(--line);
+      backdrop-filter: blur(18px) saturate(180%);
+      -webkit-backdrop-filter: blur(18px) saturate(180%);
+      border: 1px solid var(--glass-border);
       border-radius: var(--radius);
       box-shadow: var(--shadow-sm);
-      transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.3s ease, border-color 0.3s ease;
+      transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.3s ease, border-color 0.3s ease, background-color 0.25s ease;
     }
     .glass-card:hover {
       box-shadow: var(--shadow-xl);
@@ -482,9 +556,11 @@
     }
     .blood-tile {
       padding: 13px 14px;
-      border-radius: 12px;
+      border-radius: 16px;
       background: var(--surface);
-      border: 1px solid var(--line);
+      backdrop-filter: blur(16px) saturate(180%);
+      -webkit-backdrop-filter: blur(16px) saturate(180%);
+      border: 1px solid var(--glass-border);
       box-shadow: var(--shadow-sm);
       transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
     }
@@ -494,8 +570,8 @@
       border-color: rgba(13, 148, 136, 0.35);
     }
     .blood-tile.low {
-      border-color: rgba(225, 29, 72, 0.35);
-      background: linear-gradient(180deg, #ffffff 0%, #fff1f2 100%);
+      border-color: rgba(225, 29, 72, 0.38);
+      background: linear-gradient(180deg, var(--surface) 0%, var(--crimson-soft) 100%);
     }
     .blood-tile-top {
       display: flex;
@@ -584,19 +660,19 @@
       text-transform: uppercase;
       letter-spacing: 0.5px;
       color: var(--muted);
-      background: rgba(248, 250, 252, 0.8);
+      background: var(--surface-alt);
     }
-    tr:hover td { background: rgba(240, 253, 250, 0.55); }
+    tr:hover td { background: var(--teal-soft); }
     .matrix-table th:first-child,
     .matrix-table td:first-child {
       position: sticky;
       left: 0;
       z-index: 2;
-      background: #ffffff;
-      box-shadow: 2px 0 6px rgba(11, 25, 44, 0.05);
+      background: var(--surface-solid);
+      box-shadow: 2px 0 6px rgba(11, 25, 44, 0.08);
     }
     .matrix-table th:first-child {
-      background: #f8fafc;
+      background: var(--surface-solid);
       z-index: 3;
     }
 
@@ -674,9 +750,9 @@
       gap: 8px;
     }
     .metric-box {
-      background: rgba(248, 250, 252, 0.9);
-      border: 1px solid var(--line);
-      border-radius: 10px;
+      background: var(--surface-alt);
+      border: 1px solid var(--glass-border);
+      border-radius: 12px;
       padding: 8px;
       text-align: center;
     }
@@ -694,20 +770,28 @@
     }
     .inv-item {
       border: 1px solid var(--line);
-      border-radius: 7px;
+      border-radius: 8px;
       padding: 5px 7px;
       font-size: 11px;
       display: flex;
       justify-content: space-between;
-      background: #fff;
+      background: var(--surface-alt);
+      color: var(--ink);
       font-variant-numeric: tabular-nums;
     }
     .inv-item.low {
       background: var(--crimson-soft);
-      border-color: #fecdd3;
+      border-color: rgba(225, 29, 72, 0.45);
       color: var(--crimson);
       font-weight: 700;
     }
+    html.dark .inv-item.low { color: #fda4af; }
+    html.dark .pill-red, html.dark .pill-sos-critical, html.dark .blood-chip { color: #fda4af; border-color: rgba(244, 63, 94, 0.4); }
+    html.dark .pill-green, html.dark .pill-teal { color: #5eead4; }
+    html.dark .pill-amber { color: #fcd34d; }
+    html.dark .pill-blue { color: #7dd3fc; }
+    html.dark .pill-purple { color: #c4b5fd; }
+    html.dark .progress-track { background: rgba(148, 163, 184, 0.22); }
 
     /* Forms */
     .form-grid {
@@ -837,10 +921,12 @@
       overflow-y: auto;
       -webkit-overflow-scrolling: touch;
       overscroll-behavior: contain;
-      background: #ffffff;
-      border: 1px solid var(--line);
-      border-radius: 18px;
-      box-shadow: 0 28px 50px -12px rgba(11, 25, 44, 0.35);
+      background: var(--surface-solid);
+      backdrop-filter: blur(22px) saturate(180%);
+      -webkit-backdrop-filter: blur(22px) saturate(180%);
+      border: 1px solid var(--glass-border);
+      border-radius: 24px;
+      box-shadow: 0 28px 50px -12px rgba(11, 25, 44, 0.45), inset 0 1px 0 var(--glass-highlight);
       padding: 22px;
       animation: modalPop 0.28s cubic-bezier(0.22, 1, 0.36, 1);
     }
@@ -857,12 +943,37 @@
     }
     .donor-contact-card {
       background: var(--surface-alt);
-      border: 1px solid var(--line);
-      border-radius: 12px;
-      padding: 14px;
+      backdrop-filter: blur(14px) saturate(160%);
+      -webkit-backdrop-filter: blur(14px) saturate(160%);
+      border: 1px solid var(--glass-border);
+      border-radius: 16px;
+      padding: 15px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      box-shadow: var(--shadow-sm);
+    }
+    .donor-card-hdr {
       display: flex;
       flex-direction: column;
       gap: 8px;
+    }
+    .donor-card-name {
+      font-size: 17px;
+      font-weight: 700;
+      line-height: 1.35;
+      color: var(--navy);
+      word-break: normal;
+      overflow-wrap: break-word;
+      white-space: normal;
+      display: block;
+      width: 100%;
+    }
+    .donor-card-badges {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
     }
 
     .hidden { display: none !important; }
@@ -961,6 +1072,11 @@
       </div>
       <div class="header-right">
         <span class="live-badge"><span class="live-beacon"></span> KERALA EMERGENCY NETWORK &bull; LIVE</span>
+        <select id="themeSelector" class="theme-select" aria-label="Color Theme">
+          <option value="auto">Theme: Auto</option>
+          <option value="light">Theme: Light</option>
+          <option value="dark">Theme: Dark</option>
+        </select>
         <a href="staff.html" class="staff-link">Hospital &amp; Staff Portal</a>
       </div>
     </div>
@@ -1008,11 +1124,11 @@
             <input type="hidden" id="sosUserLon" />
             <div class="form-grid">
               <div>
-                <label>Kerala District (Fallback / Manual)</label>
+                <label for="sosDistrict">Kerala District</label>
                 <select id="sosDistrict"></select>
               </div>
               <div>
-                <label>Town / Landmark (Optional)</label>
+                <label for="sosLocationLabel">Town / City / Landmark</label>
                 <input id="sosLocationLabel" placeholder="e.g. Perinthalmanna / Edappally" />
               </div>
             </div>
@@ -1378,14 +1494,13 @@
     <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="sosModalTitle">
       <div class="card-header" style="margin-bottom:12px;">
         <div>
-          <span class="pill pill-teal" style="margin-bottom:6px;"><span class="pill-dot pulse"></span> Email &amp; SMS Alerts Dispatched</span>
+          <span class="pill pill-teal" style="margin-bottom:6px;"><span class="pill-dot pulse"></span> Live Compatible Donors Matched</span>
           <div class="card-title" id="sosModalTitle" style="font-size:19px;">Matching Donors Found &amp; Alerts Sent</div>
           <div class="card-sub" id="sosModalSummary">-</div>
         </div>
         <button type="button" class="btn btn-outline btn-sm" onclick="closeSosModal()">Close</button>
       </div>
 
-      <div id="sosModalDispatchBadges" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px;"></div>
       <div id="sosModalAcceptLinkBox" class="hidden" style="margin-bottom:14px;padding:12px;border-radius:10px;background:var(--teal-soft);border:1px solid rgba(13,148,136,0.3);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;">
         <div style="font-size:12px;color:var(--navy);">
           <strong>One-Tap Donor &ldquo;I'm On My Way&rdquo; Link:</strong>
@@ -1558,31 +1673,127 @@
       }
     }
 
+    const DISTRICT_ALIASES = {
+      "trivandrum": "Thiruvananthapuram",
+      "thiruvananthapuram": "Thiruvananthapuram",
+      "quilon": "Kollam",
+      "kollam": "Kollam",
+      "pathanamthitta": "Pathanamthitta",
+      "alleppey": "Alappuzha",
+      "alappuzha": "Alappuzha",
+      "kottayam": "Kottayam",
+      "idukki": "Idukki",
+      "cochin": "Ernakulam",
+      "kochi": "Ernakulam",
+      "ernakulam": "Ernakulam",
+      "trichur": "Thrissur",
+      "thrissur": "Thrissur",
+      "palghat": "Palakkad",
+      "palakkad": "Palakkad",
+      "malappuram": "Malappuram",
+      "calicut": "Kozhikode",
+      "kozhikode": "Kozhikode",
+      "wayanad": "Wayanad",
+      "cannanore": "Kannur",
+      "kannur": "Kannur",
+      "kasargod": "Kasaragod",
+      "kasaragod": "Kasaragod"
+    };
+
+    function matchKeralaDistrict(rawText) {
+      if (!rawText) return null;
+      const cleaned = String(rawText)
+        .replace(/\bdistrict\b/gi, "")
+        .replace(/\bdt\.?\b/gi, "")
+        .replace(/[^\w\s]/g, " ")
+        .trim()
+        .toLowerCase();
+      if (!cleaned) return null;
+      if (DISTRICT_ALIASES[cleaned]) return DISTRICT_ALIASES[cleaned];
+      for (const dist of KERALA_DISTRICTS) {
+        if (cleaned.includes(dist.toLowerCase())) return dist;
+      }
+      for (const [alias, canonical] of Object.entries(DISTRICT_ALIASES)) {
+        if (cleaned.includes(alias)) return canonical;
+      }
+      return null;
+    }
+
+    async function reverseGeocodeKeralaLocation(lat, lon) {
+      const url = `https://nominatim.openstreetmap.org/reverse?format=json&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lon)}&addressdetails=1`;
+      const res = await fetch(url, { headers: { "Accept": "application/json" } });
+      if (!res.ok) throw new Error("Reverse geocoding unavailable");
+      const data = await res.json();
+      const addr = data.address || {};
+      const districtCandidates = [
+        addr.state_district,
+        addr.county,
+        addr.district,
+        addr.city,
+        addr.town
+      ];
+      let matchedDistrict = null;
+      for (const cand of districtCandidates) {
+        matchedDistrict = matchKeralaDistrict(cand);
+        if (matchedDistrict) break;
+      }
+      const townPart = addr.town || addr.city || addr.suburb || addr.village || addr.municipality || addr.hamlet || "";
+      const roadPart = addr.road || addr.neighbourhood || addr.residential || "";
+      const localityParts = [];
+      if (townPart) localityParts.push(townPart);
+      if (roadPart && !townPart.toLowerCase().includes(roadPart.toLowerCase())) localityParts.push(roadPart);
+      const locality = localityParts.join(", ") || (data.display_name ? data.display_name.split(",").slice(0, 2).join(", ").trim() : "");
+      return { matchedDistrict, locality };
+    }
+
     function detectGpsLocation() {
       const badge = document.getElementById("gpsStatusBadge");
       if (!navigator.geolocation) {
-        badge.textContent = "Geolocation is not supported by this browser — using selected Kerala district.";
-        toast("Geolocation not supported; using selected district.", "err");
+        badge.textContent = "Geolocation is not supported by this browser — please choose your Kerala district.";
+        toast("Geolocation not supported; choose your district.", "err");
         return;
       }
-      badge.textContent = "Detecting live GPS coordinates...";
+      badge.textContent = "Detecting live GPS coordinates & address...";
       navigator.geolocation.getCurrentPosition(
-        (pos) => {
+        async (pos) => {
           const lat = pos.coords.latitude.toFixed(5);
           const lon = pos.coords.longitude.toFixed(5);
           document.getElementById("sosUserLat").value = lat;
           document.getElementById("sosUserLon").value = lon;
-          badge.innerHTML = `<strong style="color:var(--teal);">Live GPS Locked:</strong> ${lat}, ${lon} (&plusmn;${Math.round(pos.coords.accuracy)}m)`;
-          toast("Live GPS location locked for nearest donor & blood bank ranking!", "ok");
+
+          const distEl = document.getElementById("sosDistrict");
+          const locInput = document.getElementById("sosLocationLabel");
+          badge.innerHTML = `<strong style="color:var(--teal);">GPS Locked (${lat}, ${lon})</strong> &mdash; Looking up district &amp; landmark...`;
+
+          try {
+            const geo = await reverseGeocodeKeralaLocation(lat, lon);
+            if (geo.matchedDistrict && distEl) {
+              distEl.value = geo.matchedDistrict;
+              distEl.dispatchEvent(new Event("change", { bubbles: true }));
+            }
+            if (geo.locality && locInput) {
+              locInput.value = geo.locality;
+            }
+            const distLabel = geo.matchedDistrict || distEl?.value || "Kerala";
+            const summaryLabel = geo.locality ? `${distLabel} — ${geo.locality}` : `${distLabel} (${lat}, ${lon})`;
+            badge.innerHTML = `<strong style="color:var(--teal);">Location detected:</strong> ${escapeHtml(summaryLabel)} (&plusmn;${Math.round(pos.coords.accuracy)}m)`;
+            toast(`Location detected: ${summaryLabel}`, "ok");
+          } catch (_) {
+            badge.innerHTML = `<strong style="color:var(--teal);">Live GPS Locked:</strong> ${lat}, ${lon} (&plusmn;${Math.round(pos.coords.accuracy)}m)`;
+            toast("Live GPS coordinates locked for nearest donor & blood bank ranking!", "ok");
+          }
         },
         (err) => {
-          const msg = err && err.code === 1
-            ? "Location permission denied — enable Location in iOS/Android/Browser settings, or use District selector."
-            : "GPS signal unavailable — using selected Kerala district / hospital coordinates.";
-          badge.textContent = msg;
-          toast("Using selected Kerala district coordinates.", "info");
+          let msg = "Unable to detect GPS location — please choose your Kerala district.";
+          if (err && err.code === 1) {
+            msg = "Location permission denied — enable Location access in your browser/device settings, or pick a district.";
+          } else if (err && err.code === 3) {
+            msg = "GPS request timed out — move to open sky or pick your Kerala district.";
+          }
+          badge.innerHTML = `<span style="color:var(--crimson);font-weight:600;">${escapeHtml(msg)}</span>`;
+          toast(msg, "err");
         },
-        { enableHighAccuracy: true, timeout: 8000 }
+        { enableHighAccuracy: true, timeout: 10000 }
       );
     }
 
@@ -2049,19 +2260,19 @@
               const msg = `Urgent Blood Request on HUMONEXUS: Need ${u.blood_group} blood in ${u.district}. Are you available to donate?`;
               return `
                 <div class="donor-contact-card anim-enter" style="animation-delay:${idx * 35}ms">
-                  <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
-                    <strong style="color:var(--navy);">${escapeHtml(u.name)}</strong>
-                    <span class="blood-chip">${escapeHtml(u.blood_group)}</span>
-                  </div>
-                  <div style="display:flex;flex-wrap:wrap;gap:6px;">
-                    ${u._distKm != null ? `<span class="pill pill-blue">${u._distKm} km &bull; ~${u._eta}m</span>` : ""}
-                    <span class="pill pill-teal">${escapeHtml(u.availability_window || "24/7 Emergency")}</span>
+                  <div class="donor-card-hdr">
+                    <strong class="donor-card-name">${escapeHtml(u.name)}</strong>
+                    <div class="donor-card-badges">
+                      ${u._distKm != null ? `<span class="pill pill-blue">${u._distKm} km &bull; ~${u._eta}m</span>` : ""}
+                      <span class="pill pill-teal">${escapeHtml(u.availability_window || "24/7 Emergency")}</span>
+                      <span class="blood-chip">${escapeHtml(u.blood_group)}</span>
+                    </div>
                   </div>
                   <div style="font-size:12px;color:var(--muted);">${escapeHtml(u.district)} &bull; ${escapeHtml(u.phone)}</div>
                   <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(85px,1fr));gap:6px;">
-                    <a class="btn btn-crimson btn-sm" style="justify-content:center;" href="${buildSmsUrl(u.phone, msg)}">SMS</a>
-                    <a class="btn btn-whatsapp btn-sm" style="justify-content:center;" href="${buildWhatsAppUrl(u.phone, msg)}" target="_blank" rel="noopener">WhatsApp</a>
-                    <a class="btn btn-teal btn-sm" style="justify-content:center;" href="tel:${escapeHtml(u.phone)}">Call</a>
+                    <a class="btn btn-crimson btn-sm tap-btn" href="${buildSmsUrl(u.phone, msg)}">SMS</a>
+                    <a class="btn btn-whatsapp btn-sm tap-btn" href="${buildWhatsAppUrl(u.phone, msg)}" target="_blank" rel="noopener">WhatsApp</a>
+                    <a class="btn btn-teal btn-sm tap-btn" href="tel:${escapeHtml(u.phone)}">Call</a>
                   </div>
                 </div>
               `;
@@ -2091,7 +2302,6 @@
     function openSosMatchModal(res) {
       const sos = res.sos;
       const donors = res.matched_donors || [];
-      const logs = res.dispatch_logs || [];
 
       document.getElementById("sosModalSummary").textContent =
         `${sos.tracking_code || ("SOS #" + sos.id)} for ${sos.patient_name} (${sos.units_needed}u ${sos.blood_group}) at ${sos.hospital_name}, ${sos.district} • ${donors.length} compatible donor(s) matched.`;
@@ -2105,39 +2315,28 @@
         linkBox.classList.add("hidden");
       }
 
-      document.getElementById("sosModalDispatchBadges").innerHTML = logs.length
-        ? logs.map(l => `
-          <span class="pill ${l.channel === "Email" ? "pill-blue" : "pill-green"}">
-            ${escapeHtml(l.channel)} &rarr; ${escapeHtml(l.donor_name)}: ${escapeHtml(l.status)}
-          </span>
-        `).join("")
-        : `<span class="pill pill-amber">No matching available donors found right now — SOS is live for hospital &amp; biker dispatch.</span>`;
-
       const alertText = `HUMONEXUS SOS: Urgent ${sos.blood_group} blood needed at ${sos.hospital_name}, ${sos.district}. Contact: ${sos.contact_phone}`;
       const grid = document.getElementById("sosModalDonorsGrid");
       grid.innerHTML = donors.length
         ? donors.map(u => {
-          const emailLog = logs.find(l => l.channel === "Email" && l.recipient === u.email);
-          const emailStatus = emailLog ? emailLog.status : "Queued";
           return `
             <div class="donor-contact-card">
-              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-                <strong style="color:var(--navy);">${escapeHtml(u.name)}</strong>
-                <div style="display:flex;align-items:center;gap:6px;">
-                <span class="pill ${u.match_type === "Exact Match" ? "pill-green" : "pill-purple"}">${escapeHtml(u.match_type || "Exact Match")}</span>
-                ${u.distance_km != null ? `<span class="pill pill-blue">${u.distance_km} km &bull; ~${u.eta_minutes}m</span>` : ""}
-                <span class="blood-chip">${escapeHtml(u.blood_group)}</span>
+              <div class="donor-card-hdr">
+                <strong class="donor-card-name">${escapeHtml(u.name)}</strong>
+                <div class="donor-card-badges">
+                  <span class="pill ${u.match_type === "Exact Match" ? "pill-green" : "pill-purple"}">${escapeHtml(u.match_type || "Exact Match")}</span>
+                  ${u.distance_km != null ? `<span class="pill pill-blue">${u.distance_km} km &bull; ~${u.eta_minutes}m</span>` : ""}
+                  <span class="blood-chip">${escapeHtml(u.blood_group)}</span>
                 </div>
               </div>
               <div style="font-size:12px;color:var(--muted);">${escapeHtml(u.district)} &bull; ${escapeHtml(u.phone)}</div>
               <div style="display:flex;flex-wrap:wrap;gap:6px;">
                 <span class="pill pill-teal"><span class="pill-dot pulse"></span> ${escapeHtml(u.availability_window || "24/7 Emergency")}</span>
-                <span class="pill pill-blue">Email: ${escapeHtml(emailStatus)} (${escapeHtml(u.email)})</span>
               </div>
               <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:6px;margin-top:4px;">
-                <a class="btn btn-crimson btn-sm" style="justify-content:center;" href="${buildSmsUrl(u.phone, alertText)}">Send SMS</a>
-                <a class="btn btn-whatsapp btn-sm" style="justify-content:center;" href="${buildWhatsAppUrl(u.phone, alertText)}" target="_blank" rel="noopener">WhatsApp</a>
-                <a class="btn btn-teal btn-sm" style="justify-content:center;" href="tel:${escapeHtml(u.phone)}">Call Donor</a>
+                <a class="btn btn-crimson btn-sm tap-btn" href="${buildSmsUrl(u.phone, alertText)}">Send SMS</a>
+                <a class="btn btn-whatsapp btn-sm tap-btn" href="${buildWhatsAppUrl(u.phone, alertText)}" target="_blank" rel="noopener">WhatsApp</a>
+                <a class="btn btn-teal btn-sm tap-btn" href="tel:${escapeHtml(u.phone)}">Call Donor</a>
               </div>
             </div>
           `;
@@ -2190,19 +2389,19 @@
       donorsEl.innerHTML = donors.length
         ? donors.slice(0, 6).map(u => `
           <div class="donor-contact-card">
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
-              <strong style="color:var(--navy);">${escapeHtml(u.name)}</strong>
-              <span class="blood-chip">${escapeHtml(u.blood_group)}</span>
-            </div>
-            <div style="display:flex;flex-wrap:wrap;gap:6px;">
-              <span class="pill ${u.match_type === "Exact Match" ? "pill-green" : "pill-purple"}">${escapeHtml(u.match_type || "Compatible")}</span>
-              ${u.distance_km != null ? `<span class="pill pill-blue">${u.distance_km} km &bull; ~${u.eta_minutes} min</span>` : ""}
+            <div class="donor-card-hdr">
+              <strong class="donor-card-name">${escapeHtml(u.name)}</strong>
+              <div class="donor-card-badges">
+                <span class="pill ${u.match_type === "Exact Match" ? "pill-green" : "pill-purple"}">${escapeHtml(u.match_type || "Compatible")}</span>
+                ${u.distance_km != null ? `<span class="pill pill-blue">${u.distance_km} km &bull; ~${u.eta_minutes} min</span>` : ""}
+                <span class="blood-chip">${escapeHtml(u.blood_group)}</span>
+              </div>
             </div>
             <div style="font-size:12px;color:var(--muted);">${escapeHtml(u.district)} &bull; ${escapeHtml(u.phone)}</div>
             <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(85px,1fr));gap:6px;">
-              <a class="btn btn-crimson btn-sm" style="justify-content:center;" href="${buildSmsUrl(u.phone, alertText)}">SMS</a>
-              <a class="btn btn-whatsapp btn-sm" style="justify-content:center;" href="${buildWhatsAppUrl(u.phone, alertText)}" target="_blank" rel="noopener">WhatsApp</a>
-              <a class="btn btn-teal btn-sm" style="justify-content:center;" href="tel:${escapeHtml(u.phone)}">Call</a>
+              <a class="btn btn-crimson btn-sm tap-btn" href="${buildSmsUrl(u.phone, alertText)}">SMS</a>
+              <a class="btn btn-whatsapp btn-sm tap-btn" href="${buildWhatsAppUrl(u.phone, alertText)}" target="_blank" rel="noopener">WhatsApp</a>
+              <a class="btn btn-teal btn-sm tap-btn" href="tel:${escapeHtml(u.phone)}">Call</a>
             </div>
           </div>
         `).join("")
@@ -2296,8 +2495,19 @@
 
     (async function bootstrap() {
       initSelects();
-      if (window.HumonexusStaticApi && window.HumonexusStaticApi.initWebNetworkStatus) {
-        window.HumonexusStaticApi.initWebNetworkStatus(toast);
+      if (window.HumonexusStaticApi) {
+        if (window.HumonexusStaticApi.initThemeSelector) {
+          window.HumonexusStaticApi.initThemeSelector("themeSelector");
+        }
+        if (window.HumonexusStaticApi.initWebNetworkStatus) {
+          window.HumonexusStaticApi.initWebNetworkStatus(toast);
+        }
+      }
+      const sosDistSel = document.getElementById("sosDistrict");
+      if (sosDistSel) {
+        sosDistSel.addEventListener("change", () => {
+          renderHospitalAndDonorSearch();
+        });
       }
       await loadDashboard();
     })();

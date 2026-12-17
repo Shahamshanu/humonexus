@@ -10,30 +10,64 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    (function () {
+      try {
+        var pref = localStorage.getItem("theme") || "auto";
+        var prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+        var isDark = pref === "dark" || (pref === "auto" && prefersDark);
+        document.documentElement.classList.toggle("dark", isDark);
+        document.documentElement.setAttribute("data-theme-pref", pref);
+      } catch (_) {}
+    })();
+  </script>
   <style>
     :root {
-      --bg: #F4F8FB;
-      --surface: rgba(255, 255, 255, 0.90);
-      --surface-alt: #f8fafc;
+      --bg: #e9f2f9;
+      --surface: rgba(255, 255, 255, 0.68);
+      --surface-solid: rgba(255, 255, 255, 0.92);
+      --surface-alt: rgba(248, 250, 252, 0.72);
+      --glass-border: rgba(255, 255, 255, 0.52);
+      --glass-highlight: rgba(255, 255, 255, 0.72);
       --ink: #0f172a;
       --muted: #475569;
-      --line: rgba(226, 232, 240, 0.85);
+      --line: rgba(148, 163, 184, 0.28);
       --navy: #0B192C;
       --teal: #0d9488;
       --cyan: #0891b2;
       --crimson: #E11D48;
-      --crimson-soft: #fff1f2;
+      --crimson-soft: rgba(255, 241, 242, 0.85);
       --emerald: #059669;
-      --emerald-soft: #ecfdf5;
+      --emerald-soft: rgba(236, 253, 245, 0.85);
       --amber: #d97706;
-      --amber-soft: #fffbeb;
+      --amber-soft: rgba(255, 251, 235, 0.88);
       --blue: #0284c7;
-      --blue-soft: #f0f9ff;
+      --blue-soft: rgba(240, 249, 255, 0.85);
       --purple: #7c3aed;
-      --purple-soft: #f5f3ff;
-      --radius: 14px;
-      --shadow: 0 2px 10px rgba(11, 25, 44, 0.05);
-      --shadow-xl: 0 20px 35px -10px rgba(11, 25, 44, 0.12), 0 8px 16px -6px rgba(13, 148, 136, 0.08);
+      --purple-soft: rgba(245, 243, 255, 0.85);
+      --radius: 20px;
+      --shadow: 0 10px 28px rgba(11, 25, 44, 0.08), inset 0 1px 0 var(--glass-highlight);
+      --shadow-xl: 0 22px 42px -12px rgba(11, 25, 44, 0.16), 0 8px 18px -6px rgba(13, 148, 136, 0.12), inset 0 1px 0 var(--glass-highlight);
+    }
+
+    html.dark {
+      --bg: #060d1a;
+      --surface: rgba(15, 28, 48, 0.68);
+      --surface-solid: rgba(15, 28, 48, 0.94);
+      --surface-alt: rgba(22, 39, 66, 0.72);
+      --glass-border: rgba(255, 255, 255, 0.13);
+      --glass-highlight: rgba(255, 255, 255, 0.09);
+      --ink: #f1f5f9;
+      --muted: #94a3b8;
+      --line: rgba(148, 163, 184, 0.22);
+      --navy: #f8fafc;
+      --crimson-soft: rgba(225, 29, 72, 0.18);
+      --emerald-soft: rgba(5, 150, 105, 0.18);
+      --amber-soft: rgba(217, 119, 6, 0.20);
+      --blue-soft: rgba(2, 132, 199, 0.18);
+      --purple-soft: rgba(124, 58, 237, 0.20);
+      --shadow: 0 14px 32px rgba(0, 0, 0, 0.42), inset 0 1px 0 var(--glass-highlight);
+      --shadow-xl: 0 24px 48px -10px rgba(0, 0, 0, 0.58), inset 0 1px 0 var(--glass-highlight);
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -48,10 +82,10 @@
       font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Ubuntu, "Liberation Sans", sans-serif;
       background-color: var(--bg);
       background-image:
-        radial-gradient(at 10% 0%, rgba(13, 148, 136, 0.07) 0px, transparent 50%),
-        radial-gradient(at 90% 10%, rgba(8, 145, 178, 0.07) 0px, transparent 45%),
-        radial-gradient(rgba(11, 25, 44, 0.04) 1px, transparent 1px);
-      background-size: 100% 100%, 100% 100%, 24px 24px;
+        radial-gradient(at 10% 8%, rgba(13, 148, 136, 0.20) 0px, transparent 48%),
+        radial-gradient(at 88% 12%, rgba(8, 145, 178, 0.18) 0px, transparent 46%),
+        radial-gradient(at 50% 92%, rgba(124, 58, 237, 0.10) 0px, transparent 50%);
+      background-attachment: fixed;
       color: var(--ink);
       line-height: 1.55;
       overflow-x: clip;
@@ -60,20 +94,49 @@
       -webkit-overflow-scrolling: touch;
       padding-bottom: env(safe-area-inset-bottom);
       -webkit-font-smoothing: antialiased;
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+    html.dark body {
+      background-image:
+        radial-gradient(at 12% 8%, rgba(13, 148, 136, 0.24) 0px, transparent 48%),
+        radial-gradient(at 88% 14%, rgba(56, 189, 248, 0.16) 0px, transparent 46%),
+        radial-gradient(at 50% 92%, rgba(124, 58, 237, 0.14) 0px, transparent 52%);
     }
     h1, h2, h3, .card-title { font-family: "Plus Jakarta Sans", "Inter", sans-serif; }
     .grid-2 > *, .card { min-width: 0; overflow-wrap: anywhere; }
 
     .topbar {
-      background: rgba(11, 25, 44, 0.96);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
+      background: rgba(11, 25, 44, 0.80);
+      backdrop-filter: blur(20px) saturate(180%);
+      -webkit-backdrop-filter: blur(20px) saturate(180%);
       color: #fff;
       padding: calc(14px + env(safe-area-inset-top)) calc(24px + env(safe-area-inset-right)) 14px calc(24px + env(safe-area-inset-left));
-      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.16);
       position: relative;
       z-index: 40;
-      box-shadow: 0 4px 20px rgba(11, 25, 44, 0.16);
+      box-shadow: 0 10px 30px rgba(11, 25, 44, 0.20);
+    }
+    html.dark .topbar {
+      background: rgba(6, 13, 26, 0.82);
+      border-bottom-color: rgba(255, 255, 255, 0.12);
+    }
+    .theme-select {
+      width: auto;
+      min-width: 102px;
+      min-height: 36px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      background: rgba(255, 255, 255, 0.12);
+      color: #f8fafc;
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      backdrop-filter: blur(10px);
+      cursor: pointer;
+    }
+    .theme-select option {
+      background: #0f1c30;
+      color: #f8fafc;
     }
     .topbar-inner {
       max-width: 1380px;
@@ -151,23 +214,34 @@
     .btn-blue:hover { filter: brightness(1.06); }
     .btn-emerald { background: var(--teal); color: #fff; }
     .btn-purple { background: var(--purple); color: #fff; }
-    .btn-outline { background: rgba(255, 255, 255, 0.92); color: var(--ink); border: 1px solid var(--line); }
+    .btn-outline { background: var(--surface-solid); color: var(--ink); border: 1px solid var(--line); backdrop-filter: blur(10px); }
     .btn-ghost-light {
-      background: rgba(255, 255, 255, 0.1);
+      background: rgba(255, 255, 255, 0.12);
       color: #fff;
-      border: 1px solid rgba(255, 255, 255, 0.24);
+      border: 1px solid rgba(255, 255, 255, 0.26);
+      backdrop-filter: blur(10px);
     }
-    .btn-ghost-light:hover { background: rgba(255, 255, 255, 0.18); }
+    .btn-ghost-light:hover { background: rgba(255, 255, 255, 0.22); }
 
     input, select {
       width: 100%;
       padding: 9px 11px;
       border: 1px solid var(--line);
-      border-radius: 9px;
+      border-radius: 12px;
       font-size: 13px;
       font-family: inherit;
-      background: rgba(255, 255, 255, 0.95);
+      background: var(--surface-solid);
       color: var(--ink);
+      transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+    }
+    html.dark input, html.dark select {
+      background: rgba(10, 20, 36, 0.85);
+      color: #f1f5f9;
+      border-color: rgba(255, 255, 255, 0.16);
+    }
+    html.dark select option {
+      background: #0f1c30;
+      color: #f1f5f9;
     }
     input:focus, select:focus {
       outline: none;
@@ -189,14 +263,14 @@
     }
     .card {
       background: var(--surface);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      border: 1px solid var(--line);
+      backdrop-filter: blur(18px) saturate(180%);
+      -webkit-backdrop-filter: blur(18px) saturate(180%);
+      border: 1px solid var(--glass-border);
       border-radius: var(--radius);
       padding: 20px;
       box-shadow: var(--shadow);
       margin-bottom: 18px;
-      transition: box-shadow 0.3s ease, border-color 0.3s ease;
+      transition: box-shadow 0.3s ease, border-color 0.3s ease, background-color 0.25s ease;
     }
     .card:hover { box-shadow: var(--shadow-xl); border-color: rgba(13, 148, 136, 0.28); }
     .grid-2 {
@@ -251,8 +325,13 @@
       text-transform: uppercase;
       letter-spacing: 0.5px;
       color: var(--muted);
-      background: rgba(248, 250, 252, 0.8);
+      background: var(--surface-alt);
     }
+    html.dark .pill-red, html.dark .blood-chip { color: #fda4af; border-color: rgba(244, 63, 94, 0.4); }
+    html.dark .pill-green { color: #5eead4; }
+    html.dark .pill-amber { color: #fcd34d; }
+    html.dark .pill-blue { color: #7dd3fc; }
+    html.dark .pill-purple { color: #c4b5fd; }
 
     .pill {
       display: inline-block;
@@ -325,9 +404,11 @@
       -webkit-overflow-scrolling: touch;
     }
     .sos-mobile-card {
-      background: #ffffff;
-      border: 1px solid var(--line);
-      border-radius: 12px;
+      background: var(--surface-alt);
+      backdrop-filter: blur(14px) saturate(160%);
+      -webkit-backdrop-filter: blur(14px) saturate(160%);
+      border: 1px solid var(--glass-border);
+      border-radius: 16px;
       padding: 14px;
       display: flex;
       flex-direction: column;
@@ -420,6 +501,11 @@
         </div>
       </div>
       <div class="header-actions">
+        <select id="themeSelector" class="theme-select" aria-label="Color Theme">
+          <option value="auto">Theme: Auto</option>
+          <option value="light">Theme: Light</option>
+          <option value="dark">Theme: Dark</option>
+        </select>
         <a href="./" class="btn btn-ghost-light btn-sm">&larr; Public Emergency Portal</a>
         <div class="user-chip" id="userChip">
           <span id="userDisplay">Not signed in</span>
@@ -1312,8 +1398,13 @@
 
     (async function bootstrap() {
       initSelects();
-      if (window.HumonexusStaticApi && window.HumonexusStaticApi.initWebNetworkStatus) {
-        window.HumonexusStaticApi.initWebNetworkStatus(toast);
+      if (window.HumonexusStaticApi) {
+        if (window.HumonexusStaticApi.initThemeSelector) {
+          window.HumonexusStaticApi.initThemeSelector("themeSelector");
+        }
+        if (window.HumonexusStaticApi.initWebNetworkStatus) {
+          window.HumonexusStaticApi.initWebNetworkStatus(toast);
+        }
       }
       await checkSession();
       await refreshStaffView();

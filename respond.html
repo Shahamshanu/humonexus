@@ -7,22 +7,38 @@
   <title>Confirm Donation ETA | HUMONEXUS</title>
   <link rel="icon" type="image/png" sizes="192x192" href="static/icon-192.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="static/apple-touch-icon.png" />
+  <script>
+    (function () {
+      try {
+        var pref = localStorage.getItem("theme") || "auto";
+        var prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+        document.documentElement.classList.toggle("dark", pref === "dark" || (pref === "auto" && prefersDark));
+      } catch (_) {}
+    })();
+  </script>
   <style>
+    :root { --bg:#e9f2f9; --surface:rgba(255,255,255,0.72); --alt:rgba(248,250,252,0.8); --ink:#0f172a; --muted:#475569; --line:rgba(148,163,184,0.3); }
+    html.dark { --bg:#060d1a; --surface:rgba(15,28,48,0.75); --alt:rgba(22,39,66,0.8); --ink:#f1f5f9; --muted:#94a3b8; --line:rgba(255,255,255,0.14); }
     html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
-    body { font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Ubuntu, sans-serif; background:#F4F8FB; color:#0f172a; margin:0; padding:calc(18px + env(safe-area-inset-top)) calc(18px + env(safe-area-inset-right)) calc(18px + env(safe-area-inset-bottom)) calc(18px + env(safe-area-inset-left)); }
-    .card { max-width:480px; margin:20px auto; background:#fff; border-radius:16px; border:1px solid #e2e8f0; box-shadow:0 12px 30px rgba(11,25,44,.12); overflow:hidden; }
-    .hdr { background:#0B192C; color:#fff; padding:18px 20px; border-bottom:3px solid #E11D48; }
+    body { font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Ubuntu, sans-serif; background-color:var(--bg); background-image: radial-gradient(at 10% 8%, rgba(13,148,136,0.20) 0px, transparent 48%), radial-gradient(at 88% 12%, rgba(8,145,178,0.18) 0px, transparent 46%); color:var(--ink); margin:0; padding:calc(18px + env(safe-area-inset-top)) calc(18px + env(safe-area-inset-right)) calc(18px + env(safe-area-inset-bottom)) calc(18px + env(safe-area-inset-left)); min-height:100vh; }
+    .card { max-width:480px; margin:20px auto; background:var(--surface); backdrop-filter:blur(18px) saturate(180%); -webkit-backdrop-filter:blur(18px) saturate(180%); border-radius:20px; border:1px solid var(--line); box-shadow:0 18px 38px rgba(11,25,44,.18); overflow:hidden; }
+    .hdr { background:rgba(11,25,44,0.88); color:#fff; padding:18px 20px; border-bottom:3px solid #E11D48; }
     .body { padding:20px; }
-    .meta { background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:12px; font-size:14px; line-height:1.6; margin-bottom:14px; }
-    label { display:block; font-size:12px; font-weight:700; color:#475569; margin:10px 0 4px; }
-    input { width:100%; box-sizing:border-box; padding:10px 12px; font-size:16px; border:1px solid #cbd5e1; border-radius:10px; }
+    .meta { background:var(--alt); border:1px solid var(--line); border-radius:12px; padding:12px; font-size:14px; line-height:1.6; margin-bottom:14px; }
+    label { display:block; font-size:12px; font-weight:700; color:var(--muted); margin:10px 0 4px; }
+    input { width:100%; box-sizing:border-box; padding:10px 12px; font-size:16px; background:var(--alt); color:var(--ink); border:1px solid var(--line); border-radius:12px; }
     .eta-row { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin:12px 0; }
-    .btn { border:none; border-radius:10px; padding:12px; font-size:14px; font-weight:700; cursor:pointer; min-height:44px; }
-    .btn-eta { background:#f0fdfa; color:#0d9488; border:1px solid #99f6e4; }
+    .btn { border:none; border-radius:12px; padding:12px; font-size:14px; font-weight:700; cursor:pointer; min-height:44px; }
+    .btn-eta { background:rgba(13,148,136,0.12); color:#0d9488; border:1px solid rgba(13,148,136,0.35); }
+    html.dark .btn-eta { color:#5eead4; }
     .btn-eta.active { background:#0d9488; color:#fff; }
     .btn-main { width:100%; background:#E11D48; color:#fff; margin-top:10px; font-size:15px; }
-    .ok { background:#ecfdf5; border:1px solid #a7f3d0; color:#065f46; padding:12px; border-radius:10px; margin-top:12px; font-size:14px; }
-    .err { background:#fff1f2; border:1px solid #fecdd3; color:#be123c; padding:12px; border-radius:10px; margin-top:12px; font-size:14px; }
+    .ok { background:rgba(5,150,105,0.15); border:1px solid rgba(16,185,129,0.4); color:#065f46; padding:12px; border-radius:12px; margin-top:12px; font-size:14px; }
+    html.dark .ok { color:#6ee7b7; }
+    .err { background:rgba(225,29,72,0.15); border:1px solid rgba(244,63,94,0.4); color:#be123c; padding:12px; border-radius:12px; margin-top:12px; font-size:14px; }
+    html.dark .err { color:#fda4af; }
+    a { color: #0891b2; }
+    html.dark a { color: #5eead4; }
   </style>
 </head>
 <body>

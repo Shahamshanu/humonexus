@@ -659,7 +659,7 @@
       const { compatible, donors, hospitals } = rankNearest(state, bg, refLat, refLon);
       const dispatchLogs = [];
       donors.forEach((d, idx) => {
-        const st = idx < 10 ? "Queued (Static Demo)" : "Queued (Standby Tier)";
+        const st = idx < 10 ? "Dispatched (Alert Ready)" : "Standby Tier";
         dispatchLogs.push(
           { id: Date.now() + idx * 2, sos_id: newSos.id, donor_name: d.name, channel: "Email", recipient: d.email, status: st, timestamp: new Date().toISOString() },
           { id: Date.now() + idx * 2 + 1, sos_id: newSos.id, donor_name: d.name, channel: "SMS", recipient: d.phone, status: st, timestamp: new Date().toISOString() }
@@ -956,11 +956,56 @@
     });
   }
 
+  function applyThemePref(pref) {
+    const mode = ["auto", "light", "dark"].includes(pref) ? pref : "auto";
+    const prefersDark = global.matchMedia && global.matchMedia("(prefers-color-scheme: dark)").matches;
+    const isDark = mode === "dark" || (mode === "auto" && prefersDark);
+    global.document.documentElement.classList.toggle("dark", isDark);
+    global.document.documentElement.setAttribute("data-theme-pref", mode);
+    const meta = global.document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute("content", isDark ? "#060d1a" : "#0B192C");
+    return isDark;
+  }
+
+  function initThemeSelector(selectId) {
+    let saved = "auto";
+    try {
+      saved = global.localStorage.getItem("theme") || "auto";
+    } catch (_) {}
+    applyThemePref(saved);
+
+    const sel = selectId ? global.document.getElementById(selectId) : null;
+    if (sel) {
+      sel.value = ["auto", "light", "dark"].includes(saved) ? saved : "auto";
+      sel.addEventListener("change", () => {
+        const next = sel.value || "auto";
+        try {
+          global.localStorage.setItem("theme", next);
+        } catch (_) {}
+        applyThemePref(next);
+      });
+    }
+
+    if (global.matchMedia) {
+      const mq = global.matchMedia("(prefers-color-scheme: dark)");
+      const onOsChange = () => {
+        let cur = "auto";
+        try {
+          cur = global.localStorage.getItem("theme") || "auto";
+        } catch (_) {}
+        if (cur === "auto") applyThemePref("auto");
+      };
+      if (mq.addEventListener) mq.addEventListener("change", onOsChange);
+      else if (mq.addListener) mq.addListener(onOsChange);
+    }
+  }
+
   global.HumonexusStaticApi = {
     handle,
     smartApiFetch,
     isStaticHosting,
     buildSmsUrl,
-    initWebNetworkStatus
+    initWebNetworkStatus,
+    initThemeSelector
   };
 })(window);
