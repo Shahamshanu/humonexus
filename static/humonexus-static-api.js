@@ -3,6 +3,8 @@
 
   const STORAGE_KEY = "humonexus_gh_pages_state_v1";
   const SESSION_KEY = "humonexus_gh_pages_session_v1";
+  const DATA_VERSION_KEY = "humonexus_data_version";
+  const HUMONEXUS_DATA_VERSION = "v2";
 
   const KERALA_DISTRICTS = [
     "Thiruvananthapuram", "Kollam", "Pathanamthitta", "Alappuzha", "Kottayam",
@@ -137,51 +139,51 @@
     });
 
     const staffUsers = [
-      { id: 1, name: "Shaham", email: "shaham007@gmail.com", phone: "+91-9447000101", password: "shan123", role: "admin", blood_group: "O+", district: "Malappuram", hospital_id: null, last_donation_date: null, availability_window: "24/7 Emergency", is_available_now: true },
-      { id: 2, name: "DR Isha", email: "isha007@gmail.com", phone: "+91-9447000202", password: "isha123", role: "doctor", blood_group: "A+", district: "Kozhikode", hospital_id: 23, last_donation_date: null, availability_window: "24/7 Emergency", is_available_now: true },
-      { id: 3, name: "Naja Jasmin", email: "najajinu@gmail.com", phone: "+91-9447000303", password: "naja123", role: "nurse", blood_group: "B+", district: "Kozhikode", hospital_id: 23, last_donation_date: null, availability_window: "24/7 Emergency", is_available_now: true }
+      { id: 1, name: "Shaham", email: "shaham007@gmail.com", phone: "+91-9447000101", password: "shan123", role: "admin", blood_group: "A+", district: "Malappuram", hospital_id: null, last_donation_date: null, availability_window: "24/7 Emergency", is_available_now: true },
+      { id: 2, name: "DR Isha", email: "isha007@gmail.com", phone: "+91-9447000202", password: "isha123", role: "doctor", blood_group: "O-", district: "Malappuram", hospital_id: 23, last_donation_date: null, availability_window: "24/7 Emergency", is_available_now: true },
+      { id: 3, name: "Naja Jasmin", email: "najajinu@gmail.com", phone: "+91-9447000303", password: "naja123", role: "nurse", blood_group: "O-", district: "Areckode", hospital_id: 23, last_donation_date: null, availability_window: "24/7 Emergency", is_available_now: true }
     ];
 
     const rawDonors = [
-      ["Viva Rapid-Response Donor", "donor.kerala@humonexus.in", "+91 98470 11223", "O+", "Malappuram", null, "24/7 Viva Rapid Response", true],
-      ["Muhammed Fidhan", "fidhan.kvm@gmail.com", "+91-7356623259", "A+", "Ernakulam", null, "24/7 Emergency", true],
-      ["Muhammed Nashid (Biker Lead)", "nashid.biker@humonexus.in", "+91-9847000404", "O-", "Malappuram", 135, "24/7 Emergency", true],
-      ["Muhammed Jaseel", "jaseel.biker@humonexus.in", "+91-9895112201", "B+", "Kozhikode", 180, "6 PM - 9 AM", true],
-      ["Vivek Narayanan", "vivek.n@humonexus.in", "+91-9446334403", "AB+", "Thrissur", 102, "Weekends & Nights", true],
-      ["Sreya Suresh (Cooldown)", "sreya.suresh@humonexus.in", "+91-9745445504", "O+", "Thiruvananthapuram", 18, "6 PM - 9 AM", false],
-      ["Salman Faris (Cooldown)", "salman.f@humonexus.in", "+91-9633556605", "A-", "Malappuram", 54, "Weekends & Nights", false],
-      ["Arjun Menon", "arjun.tvm@humonexus.in", "+91-9447110001", "O-", "Thiruvananthapuram", 145, "24/7 Emergency", true],
-      ["Meera Krishnan", "meera.tvm@humonexus.in", "+91-9447110002", "A-", "Thiruvananthapuram", 120, "24/7 Emergency", true],
-      ["Nikhil Varghese", "nikhil.klm@humonexus.in", "+91-9447110003", "B-", "Kollam", 160, "24/7 Emergency", true],
-      ["Athira Chandran", "athira.klm@humonexus.in", "+91-9447110004", "O+", "Kollam", 32, "Weekends & Nights", false],
-      ["Jithin Thomas", "jithin.pta@humonexus.in", "+91-9447110005", "AB-", "Pathanamthitta", 115, "24/7 Emergency", true],
-      ["Sneha Mathews", "sneha.pta@humonexus.in", "+91-9447110006", "A+", "Pathanamthitta", 98, "6 PM - 9 AM", true],
-      ["Harikrishnan S", "hari.alp@humonexus.in", "+91-9447110007", "B+", "Alappuzha", 130, "24/7 Emergency", true],
-      ["Anjali Das", "anjali.alp@humonexus.in", "+91-9447110008", "O-", "Alappuzha", 200, "24/7 Emergency", true],
-      ["Basil George", "basil.ktm@humonexus.in", "+91-9447110009", "AB+", "Kottayam", 150, "24/7 Emergency", true],
-      ["Divya Kurian", "divya.ktm@humonexus.in", "+91-9447110010", "A-", "Kottayam", 41, "6 PM - 9 AM", false],
-      ["Roshan Sebastian", "roshan.idk@humonexus.in", "+91-9447110011", "O+", "Idukki", 110, "24/7 Emergency", true],
-      ["Neha Antony", "neha.idk@humonexus.in", "+91-9447110012", "B-", "Idukki", 190, "Weekends & Nights", true],
-      ["Fawas Ibrahim", "fawas.ekm@humonexus.in", "+91-9447110013", "O-", "Ernakulam", 140, "24/7 Emergency", true],
-      ["Lakshmi Priya", "lakshmi.ekm@humonexus.in", "+91-9447110014", "AB-", "Ernakulam", 175, "24/7 Emergency", true],
-      ["Sooraj Pillai", "sooraj.ekm@humonexus.in", "+91-9447110015", "B+", "Ernakulam", 12, "6 PM - 9 AM", false],
-      ["Midhun Mohan", "midhun.tsr@humonexus.in", "+91-9447110016", "A-", "Thrissur", 125, "24/7 Emergency", true],
-      ["Gopika Warrier", "gopika.tsr@humonexus.in", "+91-9447110017", "O+", "Thrissur", 210, "24/7 Emergency", true],
-      ["Karthik Subramanian", "karthik.pkd@humonexus.in", "+91-9447110018", "B-", "Palakkad", 132, "24/7 Emergency", true],
-      ["Reshma Unnikrishnan", "reshma.pkd@humonexus.in", "+91-9447110019", "A+", "Palakkad", 64, "Weekends & Nights", false],
-      ["Shibil Rahman", "shibil.mlp@humonexus.in", "+91-9447110020", "AB-", "Malappuram", 148, "24/7 Emergency", true],
-      ["Safna K", "safna.mlp@humonexus.in", "+91-9447110021", "B+", "Malappuram", 105, "6 PM - 9 AM", true],
-      ["Niyas Aboobacker", "niyas.kkd@humonexus.in", "+91-9447110022", "O-", "Kozhikode", 165, "24/7 Emergency", true],
-      ["Devika Raj", "devika.kkd@humonexus.in", "+91-9447110023", "AB+", "Kozhikode", 27, "Weekends & Nights", false],
-      ["Amal Jose", "amal.wyd@humonexus.in", "+91-9447110024", "A+", "Wayanad", 122, "24/7 Emergency", true],
-      ["Fathima Zoya", "zoya.wyd@humonexus.in", "+91-9447110025", "O+", "Wayanad", 155, "24/7 Emergency", true],
-      ["VishnuPrasad K", "vishnu.knr@humonexus.in", "+91-9447110026", "B-", "Kannur", 118, "24/7 Emergency", true],
-      ["Rifaath Nazer", "rifaath.knr@humonexus.in", "+91-9447110027", "A-", "Kannur", 71, "6 PM - 9 AM", false],
-      ["Pranav Shetty", "pranav.ksd@humonexus.in", "+91-9447110028", "O-", "Kasaragod", 142, "24/7 Emergency", true],
-      ["Amina Beevi", "amina.ksd@humonexus.in", "+91-9447110029", "AB+", "Kasaragod", 195, "24/7 Emergency", true],
-      ["Rahul Ravindran", "rahul.tvm@humonexus.in", "+91-9447110030", "B+", "Thiruvananthapuram", 112, "24/7 Emergency", true],
-      ["Sana Sulfikar", "sana.ekm@humonexus.in", "+91-9447110031", "A+", "Ernakulam", 134, "24/7 Emergency", true],
-      ["Dileep Kumar", "dileep.pkd@humonexus.in", "+91-9447110032", "O+", "Palakkad", 167, "24/7 Emergency", true]
+      ["Viva Rapid-Response Donor", "donor.kerala@humonexus.in", "+91 98470 11223", "O+", "Malappuram", null, "24/7 Viva Rapid Response", true, "user123"],
+      ["Muhammed Fidhan", "fidhan.kvm@gmail.com", "+91-7356623259", "A+", "Ernakulam", null, "24/7 Emergency", true, "fidhan@123"],
+      ["Muhammed Nashid (Biker Lead)", "nashid.biker@gmail.com", "+91-9847000404", "O-", "Malappuram", 135, "24/7 Emergency", true, "user123", 21],
+      ["Muhammed Jaseel", "jaseel.biker@gmail.com", "+91-9895112201", "B+", "Kozhikode", 180, "6 PM - 9 AM", true, "user123"],
+      ["Hadi", "hadi@gmail.com", "+91-9072242069", "AB+", "Thrissur", 102, "Weekends & Nights", true, "hadi@123"],
+      ["Sreya Suresh (Cooldown)", "sreya.suresh@gmail.com", "+91-8089892558", "O+", "Thiruvananthapuram", 18, "6 PM - 9 AM", false, "sreya@123"],
+      ["Salman Faris (Cooldown)", "salman.f@humonexus.in", "+91-9633556605", "A-", "Malappuram", 54, "Weekends & Nights", false, "user123"],
+      ["jamfeen", "jamfeen.mlp@humonexus.in", "+91-9447110001", "O-", "Malappuram", 145, "24/7 Emergency", true, "jamfi123"],
+      ["Meera Krishnan", "meera.tvm@humonexus.in", "+91-9447110002", "A-", "Thiruvananthapuram", 120, "24/7 Emergency", true, "user123"],
+      ["Nikhil Varghese", "nikhil.klm@humonexus.in", "+91-9447110003", "B-", "Kollam", 160, "24/7 Emergency", true, "user123"],
+      ["Athira Chandran", "athira.klm@humonexus.in", "+91-9447110004", "O+", "Kollam", 32, "Weekends & Nights", false, "user123"],
+      ["Jithin Thomas", "jithin.pta@humonexus.in", "+91-9447110005", "AB-", "Pathanamthitta", 115, "24/7 Emergency", true, "user123"],
+      ["Sneha Mathews", "sneha.pta@humonexus.in", "+91-9447110006", "A+", "Pathanamthitta", 98, "6 PM - 9 AM", true, "user123"],
+      ["Harikrishnan S", "hari.alp@humonexus.in", "+91-9447110007", "B+", "Alappuzha", 130, "24/7 Emergency", true, "user123"],
+      ["Anjali Das", "anjali.alp@humonexus.in", "+91-9447110008", "O-", "Alappuzha", 200, "24/7 Emergency", true, "user123"],
+      ["Basil George", "basil.ktm@humonexus.in", "+91-9447110009", "AB+", "Kottayam", 150, "24/7 Emergency", true, "user123"],
+      ["Divya Kurian", "divya.ktm@humonexus.in", "+91-9447110010", "A-", "Kottayam", 41, "6 PM - 9 AM", false, "user123"],
+      ["Roshan Sebastian", "roshan.idk@humonexus.in", "+91-9447110011", "O+", "Idukki", 110, "24/7 Emergency", true, "user123"],
+      ["Neha Antony", "neha.idk@humonexus.in", "+91-9447110012", "B-", "Idukki", 190, "Weekends & Nights", true, "user123"],
+      ["Fawas Ibrahim", "fawas.ekm@humonexus.in", "+91-9447110013", "O-", "Ernakulam", 140, "24/7 Emergency", true, "user123"],
+      ["Lakshmi Priya", "lakshmi.ekm@humonexus.in", "+91-9447110014", "AB-", "Ernakulam", 175, "24/7 Emergency", true, "user123"],
+      ["Sooraj Pillai", "sooraj.ekm@humonexus.in", "+91-9447110015", "B+", "Ernakulam", 12, "6 PM - 9 AM", false, "user123"],
+      ["Midhun Mohan", "midhun.tsr@humonexus.in", "+91-9447110016", "A-", "Thrissur", 125, "24/7 Emergency", true, "user123"],
+      ["Gopika Warrier", "gopika.tsr@humonexus.in", "+91-9447110017", "O+", "Thrissur", 210, "24/7 Emergency", true, "user123"],
+      ["Karthik Subramanian", "karthik.pkd@humonexus.in", "+91-9447110018", "B-", "Palakkad", 132, "24/7 Emergency", true, "user123"],
+      ["Reshma Unnikrishnan", "reshma.pkd@humonexus.in", "+91-9447110019", "A+", "Palakkad", 64, "Weekends & Nights", false, "user123"],
+      ["Shibil Rahman", "shibil.mlp@humonexus.in", "+91-9447110020", "AB-", "Malappuram", 148, "24/7 Emergency", true, "user123"],
+      ["Safa NK", "safa.mlp@humonexus.in", "+91-9447110021", "A+", "Malappuram", 105, "6 PM - 9 AM", true, "safa123"],
+      ["Niyas Aboobacker", "niyas.kkd@humonexus.in", "+91-9447110022", "O-", "Kozhikode", 165, "24/7 Emergency", true, "user123"],
+      ["Devika Raj", "devika.kkd@humonexus.in", "+91-9447110023", "AB+", "Kozhikode", 27, "Weekends & Nights", false, "user123"],
+      ["Amal Jose", "amal.wyd@humonexus.in", "+91-9447110024", "A+", "Wayanad", 122, "24/7 Emergency", true, "user123"],
+      ["Fathima Zoya", "zoya.wyd@humonexus.in", "+91-9447110025", "O+", "Wayanad", 155, "24/7 Emergency", true, "user123"],
+      ["VishnuPrasad K", "vishnu.knr@humonexus.in", "+91-9447110026", "B-", "Kannur", 118, "24/7 Emergency", true, "user123"],
+      ["Rifaath Nazer", "rifaath.knr@humonexus.in", "+91-9447110027", "A-", "Kannur", 71, "6 PM - 9 AM", false, "user123"],
+      ["Pranav Shetty", "pranav.ksd@humonexus.in", "+91-9447110028", "O-", "Kasaragod", 142, "24/7 Emergency", true, "user123"],
+      ["Amina Beevi", "amina.ksd@humonexus.in", "+91-9447110029", "AB+", "Kasaragod", 195, "24/7 Emergency", true, "user123"],
+      ["Rahul Ravindran", "rahul.tvm@humonexus.in", "+91-9447110030", "B+", "Thiruvananthapuram", 112, "24/7 Emergency", true, "user123"],
+      ["Sana Sulfikar", "sana.ekm@humonexus.in", "+91-9447110031", "A+", "Ernakulam", 134, "24/7 Emergency", true, "user123"],
+      ["Dileep Kumar", "dileep.pkd@humonexus.in", "+91-9447110032", "O+", "Palakkad", 167, "24/7 Emergency", true, "user123"]
     ];
 
     const donors = rawDonors.map((d, idx) => {
@@ -191,11 +193,11 @@
         name: d[0],
         email: d[1],
         phone: d[2],
-        password: "user123",
+        password: d[8] || "user123",
         role: "patient",
         blood_group: d[3],
         district: d[4],
-        hospital_id: null,
+        hospital_id: d[9] ?? null,
         last_donation_date: d[5] != null ? isoDaysAgo(d[5]) : null,
         availability_window: d[6],
         is_available_now: d[7],
@@ -270,13 +272,14 @@
     ];
 
     const organs = [
-      { id: 1, donor_name: "Ramesh Nair", blood_group: "O+", organ_type: "Kidney", district: "Kozhikode", consent_verified: true, status: "Active Pledge" },
+      { id: 1, donor_name: "vyshak", blood_group: "O+", organ_type: "Kidney", district: "Kozhikode", consent_verified: true, status: "Active Pledge" },
       { id: 2, donor_name: "Haniya", blood_group: "A+", organ_type: "Cornea", district: "Malappuram", consent_verified: true, status: "Active Pledge" },
-      { id: 3, donor_name: "Joseph", blood_group: "B+", organ_type: "Liver", district: "Ernakulam", consent_verified: true, status: "Matched" },
-      { id: 4, donor_name: "Kavya Pillai", blood_group: "O-", organ_type: "Heart", district: "Thiruvananthapuram", consent_verified: true, status: "Active Pledge" }
+      { id: 3, donor_name: "Akash", blood_group: "B+", organ_type: "Liver", district: "malappuram vengara", consent_verified: true, status: "Matched" },
+      { id: 4, donor_name: "Abhinanth", blood_group: "O-", organ_type: "Heart", district: "Malappuram manjeri", consent_verified: true, status: "Active Pledge" }
     ];
 
     return {
+      dataVersion: HUMONEXUS_DATA_VERSION,
       hospitals,
       users,
       sosList,
@@ -327,13 +330,69 @@
     };
   }
 
+  const REPLACED_SEED_EMAILS = new Set([
+    "nashid.biker@humonexus.in",
+    "jaseel.biker@humonexus.in",
+    "vivek.n@humonexus.in",
+    "sreya.suresh@humonexus.in",
+    "arjun.tvm@humonexus.in",
+    "safna.mlp@humonexus.in"
+  ]);
+
+  function migrateStateIfNeeded(parsed) {
+    let storedVersion = null;
+    try {
+      storedVersion = global.localStorage.getItem(DATA_VERSION_KEY);
+    } catch (_) {}
+
+    if (storedVersion === HUMONEXUS_DATA_VERSION && parsed.dataVersion === HUMONEXUS_DATA_VERSION) {
+      if (!Array.isArray(parsed.adminNotifications)) parsed.adminNotifications = [];
+      return parsed;
+    }
+
+    const fresh = buildSeedState();
+    const seedUserIds = new Set(fresh.users.map((u) => u.id));
+    const seedUserEmails = new Set(fresh.users.map((u) => String(u.email || "").toLowerCase()));
+    const seedHospitalIds = new Set(fresh.hospitals.map((h) => h.id));
+    const seedOrganIds = new Set(fresh.organs.map((o) => o.id));
+
+    const customUsers = Array.isArray(parsed.users)
+      ? parsed.users.filter((u) => {
+          const email = String(u.email || "").toLowerCase();
+          return !seedUserIds.has(u.id) && !seedUserEmails.has(email) && !REPLACED_SEED_EMAILS.has(email);
+        })
+      : [];
+
+    const customHospitals = Array.isArray(parsed.hospitals)
+      ? parsed.hospitals.filter((h) => !seedHospitalIds.has(h.id))
+      : [];
+
+    const customOrgans = Array.isArray(parsed.organs)
+      ? parsed.organs.filter((o) => !seedOrganIds.has(o.id))
+      : [];
+
+    const migrated = {
+      ...fresh,
+      hospitals: [...fresh.hospitals, ...customHospitals],
+      users: [...fresh.users, ...customUsers],
+      sosList: Array.isArray(parsed.sosList) && parsed.sosList.length ? parsed.sosList : fresh.sosList,
+      organs: [...fresh.organs, ...customOrgans],
+      adminNotifications: Array.isArray(parsed.adminNotifications) && parsed.adminNotifications.length
+        ? parsed.adminNotifications
+        : fresh.adminNotifications,
+      auditLogs: Array.isArray(parsed.auditLogs) && parsed.auditLogs.length ? parsed.auditLogs : fresh.auditLogs,
+      dispatchLogs: Array.isArray(parsed.dispatchLogs) ? parsed.dispatchLogs : fresh.dispatchLogs
+    };
+    saveState(migrated);
+    return migrated;
+  }
+
   function loadState() {
     try {
       const raw = global.localStorage.getItem(STORAGE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
-        if (!Array.isArray(parsed.adminNotifications)) parsed.adminNotifications = [];
-        return parsed;
+        return migrateStateIfNeeded(parsed);
       }
     } catch (_) {}
     const seeded = buildSeedState();
@@ -369,7 +428,9 @@
 
   function saveState(state) {
     try {
+      state.dataVersion = HUMONEXUS_DATA_VERSION;
       global.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      global.localStorage.setItem(DATA_VERSION_KEY, HUMONEXUS_DATA_VERSION);
     } catch (_) {}
   }
 
