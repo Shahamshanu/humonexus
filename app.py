@@ -2788,7 +2788,7 @@ def get_kerala_donor_specs(today, default_hospital_id=None):
             "password": "fidhan@123",
             "role": "patient",
             "blood_group": "A+",
-            "district": "Ernakulam",
+            "district": "Malappuram",
             "hospital_id": None,
             "last_donation_date": None,
             "availability_window": "24/7 Emergency",
