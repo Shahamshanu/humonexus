@@ -340,6 +340,12 @@
   ]);
 
   function migrateStateIfNeeded(parsed) {
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+      const freshFallback = buildSeedState();
+      saveState(freshFallback);
+      return freshFallback;
+    }
+
     let storedVersion = null;
     try {
       storedVersion = global.localStorage.getItem(DATA_VERSION_KEY);
@@ -347,6 +353,12 @@
 
     if (storedVersion === HUMONEXUS_DATA_VERSION && parsed.dataVersion === HUMONEXUS_DATA_VERSION) {
       if (!Array.isArray(parsed.adminNotifications)) parsed.adminNotifications = [];
+      if (!Array.isArray(parsed.hospitals) || !parsed.hospitals.length) parsed.hospitals = buildSeedState().hospitals;
+      if (!Array.isArray(parsed.users) || !parsed.users.length) parsed.users = buildSeedState().users;
+      if (!Array.isArray(parsed.sosList)) parsed.sosList = buildSeedState().sosList;
+      if (!Array.isArray(parsed.organs)) parsed.organs = buildSeedState().organs;
+      if (!Array.isArray(parsed.auditLogs)) parsed.auditLogs = [];
+      if (!Array.isArray(parsed.dispatchLogs)) parsed.dispatchLogs = [];
       return parsed;
     }
 
@@ -358,24 +370,29 @@
 
     const customUsers = Array.isArray(parsed.users)
       ? parsed.users.filter((u) => {
+          if (!u || typeof u !== "object" || !u.email) return false;
           const email = String(u.email || "").toLowerCase();
           return !seedUserIds.has(u.id) && !seedUserEmails.has(email) && !REPLACED_SEED_EMAILS.has(email);
         })
       : [];
 
     const customHospitals = Array.isArray(parsed.hospitals)
-      ? parsed.hospitals.filter((h) => !seedHospitalIds.has(h.id))
+      ? parsed.hospitals.filter((h) => h && typeof h === "object" && h.name && !seedHospitalIds.has(h.id))
       : [];
 
     const customOrgans = Array.isArray(parsed.organs)
-      ? parsed.organs.filter((o) => !seedOrganIds.has(o.id))
+      ? parsed.organs.filter((o) => o && typeof o === "object" && o.donor_name && !seedOrganIds.has(o.id))
+      : [];
+
+    const validSos = Array.isArray(parsed.sosList)
+      ? parsed.sosList.filter((s) => s && typeof s === "object" && s.patient_name)
       : [];
 
     const migrated = {
       ...fresh,
       hospitals: [...fresh.hospitals, ...customHospitals],
       users: [...fresh.users, ...customUsers],
-      sosList: Array.isArray(parsed.sosList) && parsed.sosList.length ? parsed.sosList : fresh.sosList,
+      sosList: validSos.length ? validSos : fresh.sosList,
       organs: [...fresh.organs, ...customOrgans],
       adminNotifications: Array.isArray(parsed.adminNotifications) && parsed.adminNotifications.length
         ? parsed.adminNotifications
@@ -505,12 +522,21 @@
   }
 
   function enrichSos(s) {
-    const createdMs = new Date(s.created_at).getTime() || Date.now();
-    const mins = urgencyWindowMinutes(s.urgency);
+    const createdMs = new Date(s.created_at || Date.now()).getTime() || Date.now();
+    const urgency = String(s.urgency || "Urgent — Within 3 Hours");
+    const mins = urgencyWindowMinutes(urgency);
     const deadline = new Date(createdMs + mins * 60000).toISOString();
     return {
       ...s,
-      tracking_code: s.tracking_code || `HNX-SOS-${100 + s.id}`,
+      patient_name: s.patient_name || "Emergency Patient",
+      blood_group: s.blood_group || "O+",
+      units_needed: Number(s.units_needed || 1),
+      urgency,
+      status: s.status || "Broadcasted",
+      hospital_name: s.hospital_name || "Kerala Network Hospital",
+      district: s.district || "Malappuram",
+      contact_phone: s.contact_phone || "",
+      tracking_code: s.tracking_code || `HNX-SOS-${100 + (Number(s.id) || 0)}`,
       golden_hour_deadline: deadline,
       urgency_window_minutes: mins
     };
@@ -582,7 +608,10 @@
 
   function handle(url, options = {}) {
     const method = String(options.method || "GET").toUpperCase();
-    const parsed = new URL(url, global.location.origin);
+    const baseOrigin = (global.location && global.location.origin && global.location.origin !== "null")
+      ? global.location.origin
+      : "http://localhost";
+    const parsed = new URL(url, baseOrigin);
     const path = parsed.pathname;
     const body = options.body ? JSON.parse(options.body) : {};
     const state = loadState();
