@@ -281,7 +281,38 @@
       users,
       sosList,
       organs,
-      adminNotifications: [],
+      adminNotifications: [
+        {
+          id: 3,
+          actor_name: "Fawas Ibrahim",
+          actor_role: "patient",
+          hospital_name: "Amrita Institute Kochi",
+          action_summary: "Confirmed rapid response for HNX-SOS-103 at Amrita Institute Kochi (Donor En Route, ETA 15 mins)",
+          category: "Blood SOS",
+          is_read_by_admin: false,
+          timestamp: new Date(now - 2 * 60000).toISOString()
+        },
+        {
+          id: 2,
+          actor_name: "DR Isha",
+          actor_role: "doctor",
+          hospital_name: "Aster MIMS Kozhikode",
+          action_summary: "Approved & dispatched AB- match for HNX-SOS-102 (Nidhin) -> Verified & Dispatched",
+          category: "Match Approved",
+          is_read_by_admin: false,
+          timestamp: new Date(now - 30 * 60000).toISOString()
+        },
+        {
+          id: 1,
+          actor_name: "Public (Shahana)",
+          actor_role: "patient",
+          hospital_name: "Govt. Medical College Manjeri",
+          action_summary: "Submitted Emergency Blood SOS HNX-SOS-101: 3u O- for Shahana (Critical — Within 1 Hour) at Govt. Medical College Manjeri, Malappuram",
+          category: "Blood SOS",
+          is_read_by_admin: false,
+          timestamp: new Date(now - 12 * 60000).toISOString()
+        }
+      ],
       auditLogs: [
         {
           id: 1,
@@ -299,11 +330,41 @@
   function loadState() {
     try {
       const raw = global.localStorage.getItem(STORAGE_KEY);
-      if (raw) return JSON.parse(raw);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (!Array.isArray(parsed.adminNotifications)) parsed.adminNotifications = [];
+        return parsed;
+      }
     } catch (_) {}
     const seeded = buildSeedState();
     saveState(seeded);
     return seeded;
+  }
+
+  function pushAdminNotification(state, actorName, actorRole, hospitalName, actionSummary, category) {
+    if (!Array.isArray(state.adminNotifications)) state.adminNotifications = [];
+    const nextId = state.adminNotifications.reduce((m, n) => Math.max(m, Number(n.id) || 0), 0) + 1;
+    state.adminNotifications.unshift({
+      id: nextId,
+      actor_name: actorName || "System",
+      actor_role: actorRole || "system",
+      hospital_name: hospitalName || "Kerala Network",
+      action_summary: actionSummary || "",
+      category: category || "Staff Update",
+      is_read_by_admin: false,
+      timestamp: new Date().toISOString()
+    });
+    if (state.adminNotifications.length > 150) {
+      state.adminNotifications = state.adminNotifications.slice(0, 150);
+    }
+  }
+
+  function formatActorName(user) {
+    if (!user) return "Public / Bystander";
+    const clean = String(user.name || "").trim();
+    if (user.role === "doctor" && !clean.toLowerCase().startsWith("dr")) return `Dr. ${clean}`;
+    if (user.role === "nurse" && !clean.toLowerCase().startsWith("nurse")) return `Nurse ${clean}`;
+    return clean || user.email;
   }
 
   function saveState(state) {
@@ -661,19 +722,27 @@
       donors.forEach((d, idx) => {
         const st = idx < 10 ? "Dispatched (Alert Ready)" : "Standby Tier";
         dispatchLogs.push(
-          { id: Date.now() + idx * 2, sos_id: newSos.id, donor_name: d.name, channel: "Email", recipient: d.email, status: st, timestamp: new Date().toISOString() },
-          { id: Date.now() + idx * 2 + 1, sos_id: newSos.id, donor_name: d.name, channel: "SMS", recipient: d.phone, status: st, timestamp: new Date().toISOString() }
+          { id: Date.now() + idx * 2, sos_id: newSos.id, tracking_code: newSos.tracking_code, donor_name: d.name, channel: "Email", recipient: d.email, status: st, timestamp: new Date().toISOString() },
+          { id: Date.now() + idx * 2 + 1, sos_id: newSos.id, tracking_code: newSos.tracking_code, donor_name: d.name, channel: "SMS", recipient: d.phone, status: st, timestamp: new Date().toISOString() }
         );
       });
       state.dispatchLogs.unshift(...dispatchLogs);
       state.auditLogs.unshift({
         id: Date.now(),
-        actor_email: "emergency-public@humonexus.in",
-        actor_role: "public_patient",
+        actor_email: user ? user.email : "emergency-public@humonexus.in",
+        actor_role: user ? user.role : "public_patient",
         action: "SOS_BROADCAST",
         details: `${newSos.tracking_code} for ${patientName} (${units}u ${bg}) at ${hosp}, ${dist}`,
         created_at: new Date().toISOString()
       });
+      pushAdminNotification(
+        state,
+        user ? formatActorName(user) : `Public (${patientName})`,
+        user ? user.role : "patient",
+        hosp,
+        `Submitted Emergency Blood SOS ${newSos.tracking_code}: ${units}u ${bg} for ${patientName} (${urgency}) at ${hosp}, ${dist}`,
+        "Blood SOS"
+      );
       saveState(state);
 
       return {
@@ -722,6 +791,15 @@
       sos.accepted_donor_name = donorName;
       sos.accepted_eta_minutes = eta;
       sos.accepted_at = new Date().toISOString();
+      const code = sos.tracking_code || `HNX-SOS-${100 + sos.id}`;
+      pushAdminNotification(
+        state,
+        donorName,
+        "patient",
+        sos.hospital_name,
+        `Confirmed rapid response for ${code} at ${sos.hospital_name} (Donor En Route, ETA ${eta} mins)`,
+        "Blood SOS"
+      );
       saveState(state);
       return {
         message: `Confirmed! ${donorName} is Donor En Route (ETA ${eta} mins) for ${sos.tracking_code}.`,
@@ -755,6 +833,14 @@
         district: h.district,
         contact_number: h.contact_number
       }));
+      pushAdminNotification(
+        state,
+        donorName,
+        "patient",
+        routed.map((h) => h.name).join(", ") || dist,
+        `Registered Organ Pledge HNX-ORG-${100 + pledge.id} (${organType}, ${bg}) in ${dist}`,
+        "Organ Nodal"
+      );
       saveState(state);
       return {
         message: "Organ donor pledge registered and routed exclusively to verified Kerala transplant hospitals & Doctor/Admin queue.",
@@ -767,24 +853,43 @@
       if (!user || user.role !== "nurse") throw makeErr("Forbidden: nurse role required");
       const hosp = state.hospitals.find((h) => h.id === user.hospital_id);
       if (!hosp) throw makeErr("No hospital assigned");
-      if (body.icu_beds_available != null) hosp.icu_beds_available = Math.max(0, Number(body.icu_beds_available));
-      if (body.ventilators_available != null) hosp.ventilators_available = Math.max(0, Number(body.ventilators_available));
-      if (body.nurses_on_duty != null) hosp.nurses_on_duty = Math.max(0, Number(body.nurses_on_duty));
+      const capDiffs = [];
+      const bloodDiffs = [];
+      if (body.icu_beds_available != null) {
+        const nextIcu = Math.max(0, Number(body.icu_beds_available));
+        if (nextIcu !== hosp.icu_beds_available) capDiffs.push(`ICU beds from ${hosp.icu_beds_available} to ${nextIcu}`);
+        hosp.icu_beds_available = nextIcu;
+      }
+      if (body.ventilators_available != null) {
+        const nextVent = Math.max(0, Number(body.ventilators_available));
+        if (nextVent !== hosp.ventilators_available) capDiffs.push(`ventilators from ${hosp.ventilators_available} to ${nextVent}`);
+        hosp.ventilators_available = nextVent;
+      }
+      if (body.nurses_on_duty != null) {
+        const nextNurses = Math.max(0, Number(body.nurses_on_duty));
+        if (nextNurses !== hosp.nurses_on_duty) capDiffs.push(`nurses on duty from ${hosp.nurses_on_duty} to ${nextNurses}`);
+        hosp.nurses_on_duty = nextNurses;
+      }
       if (body.blood_inventory && typeof body.blood_inventory === "object") {
         Object.entries(body.blood_inventory).forEach(([g, val]) => {
-          if (BLOOD_GROUPS.includes(g)) hosp.blood_inventory[g] = Math.max(0, Number(val));
+          if (BLOOD_GROUPS.includes(g)) {
+            const nextUnits = Math.max(0, Number(val));
+            const prevUnits = Number(hosp.blood_inventory[g] || 0);
+            if (nextUnits !== prevUnits) bloodDiffs.push(`${g}: ${prevUnits}u -> ${nextUnits}u`);
+            hosp.blood_inventory[g] = nextUnits;
+          }
         });
       }
-      state.adminNotifications.unshift({
-        id: Date.now(),
-        actor_name: `Nurse ${user.name}`,
-        actor_role: "nurse",
-        hospital_name: hosp.name,
-        action_summary: `Updated blood/ICU resources at ${hosp.name}`,
-        category: "Blood & ICU Resources",
-        is_read_by_admin: false,
-        timestamp: new Date().toISOString()
-      });
+      const actorDisplay = formatActorName(user);
+      if (capDiffs.length) {
+        pushAdminNotification(state, actorDisplay, "nurse", hosp.name, `Updated ${capDiffs.join(", ")} at ${hosp.name}`, "ICU Beds");
+      }
+      if (bloodDiffs.length) {
+        pushAdminNotification(state, actorDisplay, "nurse", hosp.name, `Updated blood stock (${bloodDiffs.join(", ")}) at ${hosp.name}`, "Blood Stock");
+      }
+      if (!capDiffs.length && !bloodDiffs.length) {
+        pushAdminNotification(state, actorDisplay, "nurse", hosp.name, `Verified ICU/Blood resource levels at ${hosp.name}`, "ICU Beds");
+      }
       saveState(state);
       return { message: "Hospital blood & ICU resources updated", hospital: enrichHospital(hosp) };
     }
@@ -793,19 +898,27 @@
       if (!user || user.role !== "doctor") throw makeErr("Forbidden: doctor role required");
       const hosp = state.hospitals.find((h) => h.id === user.hospital_id);
       if (!hosp) throw makeErr("No hospital assigned");
-      if (body.surgeon_status) hosp.surgeon_status = body.surgeon_status;
-      if (body.ot_rooms_ready != null) hosp.ot_rooms_ready = Math.max(0, Number(body.ot_rooms_ready));
-      if (body.surgeons_on_duty != null) hosp.surgeons_on_duty = Math.max(0, Number(body.surgeons_on_duty));
-      state.adminNotifications.unshift({
-        id: Date.now(),
-        actor_name: user.name,
-        actor_role: "doctor",
-        hospital_name: hosp.name,
-        action_summary: `Updated surgical/OT readiness at ${hosp.name}`,
-        category: "Surgical & OT Readiness",
-        is_read_by_admin: false,
-        timestamp: new Date().toISOString()
-      });
+      const diffs = [];
+      if (body.surgeon_status) {
+        hosp.surgeon_status = body.surgeon_status;
+        diffs.push(`surgeon_status=${body.surgeon_status}`);
+      }
+      if (body.ot_rooms_ready != null) {
+        hosp.ot_rooms_ready = Math.max(0, Number(body.ot_rooms_ready));
+        diffs.push(`ot_rooms_ready=${hosp.ot_rooms_ready}`);
+      }
+      if (body.surgeons_on_duty != null) {
+        hosp.surgeons_on_duty = Math.max(0, Number(body.surgeons_on_duty));
+        diffs.push(`surgeons_on_duty=${hosp.surgeons_on_duty}`);
+      }
+      pushAdminNotification(
+        state,
+        formatActorName(user),
+        "doctor",
+        hosp.name,
+        `Updated OT/surgical readiness at ${hosp.name}: ${diffs.join(", ")}`,
+        "OT Status"
+      );
       saveState(state);
       return { message: "Surgical readiness updated", hospital: enrichHospital(hosp) };
     }
@@ -813,12 +926,21 @@
     if (apiPath === "/api/doctor/approve-transfer" && method === "POST") {
       if (!user || !["doctor", "admin"].includes(user.role)) throw makeErr("Forbidden");
       const res = { message: "Approval recorded" };
+      const actorDisplay = formatActorName(user);
       if (body.organ_id != null) {
         const org = state.organs.find((o) => o.id === Number(body.organ_id));
         if (org) {
           org.status = body.status || "Matched";
           org.consent_verified = true;
           res.organ_record = org;
+          pushAdminNotification(
+            state,
+            actorDisplay,
+            user.role,
+            org.district,
+            `Approved Organ Pledge HNX-ORG-${100 + org.id} (${org.organ_type}, ${org.blood_group}) -> ${org.status}`,
+            "Organ Nodal"
+          );
         }
       }
       if (body.sos_id != null) {
@@ -826,6 +948,15 @@
         if (sos) {
           sos.status = body.sos_status || "Verified & Dispatched";
           res.sos = enrichSos(sos);
+          const code = sos.tracking_code || `HNX-SOS-${100 + sos.id}`;
+          pushAdminNotification(
+            state,
+            actorDisplay,
+            user.role,
+            sos.hospital_name,
+            `Approved & dispatched ${sos.blood_group} match for ${code} (${sos.patient_name}) -> ${sos.status}`,
+            "Match Approved"
+          );
         }
       }
       saveState(state);
@@ -838,6 +969,9 @@
       const sos = state.sosList.find((s) => s.id === sosId);
       if (!sos) throw makeErr("Emergency SOS request not found");
       sos.status = body.status || "Verified & Dispatched";
+      const code = sos.tracking_code || `HNX-SOS-${100 + sos.id}`;
+      const verb = sos.status === "Fulfilled" ? `Marked ${code} (${sos.patient_name}, ${sos.blood_group}) as Fulfilled` : `Approved & dispatched ${sos.blood_group} match for ${code} (${sos.patient_name})`;
+      pushAdminNotification(state, formatActorName(user), user.role, sos.hospital_name, `${verb} at ${sos.hospital_name}`, "Match Approved");
       saveState(state);
       return { message: `SOS #${sos.id} updated`, sos: enrichSos(sos) };
     }
@@ -867,6 +1001,14 @@
         longitude: lon
       };
       state.hospitals.push(hosp);
+      pushAdminNotification(
+        state,
+        formatActorName(user),
+        "admin",
+        hosp.name,
+        `Added hospital ${hosp.name} (${hosp.district}) to Kerala emergency grid`,
+        "Admin Config"
+      );
       saveState(state);
       return { message: "Hospital added to Kerala network", hospital: enrichHospital(hosp) };
     }
@@ -874,7 +1016,7 @@
     if (apiPath === "/api/admin/notifications" && method === "GET") {
       if (!user || user.role !== "admin") throw makeErr("Forbidden");
       const unread = state.adminNotifications.filter((n) => !n.is_read_by_admin).length;
-      return { notifications: state.adminNotifications.slice(0, 50), unread_count: unread };
+      return { notifications: state.adminNotifications.slice(0, 100), unread_count: unread };
     }
 
     if (apiPath === "/api/admin/notifications/read" && method === "POST") {
@@ -895,7 +1037,12 @@
 
     if (apiPath === "/api/admin/dispatch-logs" && method === "GET") {
       if (!user || user.role !== "admin") throw makeErr("Forbidden");
-      return { dispatch_logs: state.dispatchLogs.slice(0, 150) };
+      return {
+        dispatch_logs: state.dispatchLogs.slice(0, 150).map((l) => ({
+          ...l,
+          tracking_code: l.tracking_code || `HNX-SOS-${100 + (l.sos_id || 0)}`
+        }))
+      };
     }
 
     throw makeErr(`Unsupported endpoint in static mode: ${apiPath}`);

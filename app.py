@@ -497,9 +497,29 @@ class AdminNotification(db.Model):
         }
 
 
+def log_admin_activity(
+    actor_name,
+    actor_role,
+    hospital_name,
+    action_summary,
+    category="Staff Update",
+):
+    """Persist an unread live-activity notification for Admin across all platform events."""
+    db.session.add(
+        AdminNotification(
+            actor_name=(actor_name or "System")[:120],
+            actor_role=(actor_role or "system")[:20],
+            hospital_name=(hospital_name or "Kerala Network")[:150],
+            action_summary=(action_summary or "")[:500],
+            category=(category or "Staff Update")[:60],
+            is_read_by_admin=False,
+        )
+    )
+
+
 def record_admin_notification(actor, hospital_name, action_summary, category="Staff Update"):
-    """Persist an unread notification for Admin whenever a Doctor or Nurse makes an update."""
-    if not actor or actor.role not in ("doctor", "nurse"):
+    """Persist an unread notification for Admin for authenticated staff or public actors."""
+    if not actor:
         return
     clean_name = (actor.name or "").strip()
     if actor.role == "doctor" and not clean_name.lower().startswith("dr"):
@@ -507,16 +527,13 @@ def record_admin_notification(actor, hospital_name, action_summary, category="St
     elif actor.role == "nurse" and not clean_name.lower().startswith("nurse"):
         display_name = f"Nurse {clean_name}"
     else:
-        display_name = clean_name
-    db.session.add(
-        AdminNotification(
-            actor_name=display_name[:120],
-            actor_role=actor.role,
-            hospital_name=(hospital_name or "Kerala Network")[:150],
-            action_summary=action_summary[:500],
-            category=category[:60],
-            is_read_by_admin=False,
-        )
+        display_name = clean_name or actor.email
+    log_admin_activity(
+        actor_name=display_name,
+        actor_role=actor.role,
+        hospital_name=hospital_name,
+        action_summary=action_summary,
+        category=category,
     )
 
 
@@ -537,6 +554,7 @@ class DispatchLog(db.Model):
         return {
             "id": self.id,
             "sos_id": self.sos_id,
+            "tracking_code": f"HNX-SOS-{100 + (self.sos_id or 0)}",
             "donor_name": self.donor_name,
             "channel": self.channel,
             "recipient": self.recipient,
@@ -1375,6 +1393,12 @@ def api_create_sos():
             target_type="EmergencySOS",
             target_id=sos.id,
         )
+        record_admin_notification(
+            current_user,
+            hospital_name,
+            f"Submitted Emergency Blood SOS {sos.tracking_code}: {units_needed}u {blood_group} for {patient_name} ({urgency}) at {hospital_name}",
+            category="Blood SOS",
+        )
     else:
         db.session.add(
             AuditLog(
@@ -1389,6 +1413,13 @@ def api_create_sos():
                     f"{urgency}) at {hospital_name}, {district} — {len(matching_eligible)} compatible donors alerted"
                 )[:500],
             )
+        )
+        log_admin_activity(
+            actor_name=f"Public ({patient_name})",
+            actor_role="patient",
+            hospital_name=hospital_name,
+            action_summary=f"Submitted Emergency Blood SOS {sos.tracking_code}: {units_needed}u {blood_group} for {patient_name} ({urgency}) at {hospital_name}, {district}",
+            category="Blood SOS",
         )
     db.session.commit()
 
@@ -1584,6 +1615,13 @@ def api_sos_donor_respond(token):
             details=f"{code}: {donor_name} confirmed ETA {eta_minutes} mins — Donor En Route"[:500],
         )
     )
+    log_admin_activity(
+        actor_name=donor_name,
+        actor_role="patient",
+        hospital_name=sos.hospital_name,
+        action_summary=f"Confirmed rapid response for {code} at {sos.hospital_name} (Donor En Route, ETA {eta_minutes} mins)",
+        category="Blood SOS",
+    )
     db.session.commit()
 
     return jsonify(
@@ -1705,6 +1743,13 @@ def api_create_organ_pledge():
                 details=f"Public organ pledge HNX-ORG-{100 + pledge.id} ({organ_type}, {blood_group}, {district}) routed exclusively to {hospital_names}"[:500],
             )
         )
+    log_admin_activity(
+        actor_name=donor_name,
+        actor_role="patient",
+        hospital_name=hospital_names or district,
+        action_summary=f"Registered Organ Pledge HNX-ORG-{100 + pledge.id} ({organ_type}, {blood_group}) in {district}",
+        category="Organ Nodal",
+    )
     db.session.commit()
 
     return (
@@ -1733,24 +1778,42 @@ def api_nurse_update_resources():
         return error_response
 
     changes = []
+    capacity_changes = []
+    blood_changes = []
+    prev_stock = hospital.blood_stock_map()
     try:
         if "icu_beds_available" in data and data["icu_beds_available"] is not None:
+            prev_icu = hospital.icu_beds_available
             hospital.icu_beds_available = parse_non_negative_int(
                 data["icu_beds_available"], "icu_beds_available"
             )
             changes.append(f"ICU={hospital.icu_beds_available}")
+            if hospital.icu_beds_available != prev_icu:
+                capacity_changes.append(
+                    f"ICU beds from {prev_icu} to {hospital.icu_beds_available}"
+                )
 
         if "ventilators_available" in data and data["ventilators_available"] is not None:
+            prev_vent = hospital.ventilators_available
             hospital.ventilators_available = parse_non_negative_int(
                 data["ventilators_available"], "ventilators_available"
             )
             changes.append(f"Ventilators={hospital.ventilators_available}")
+            if hospital.ventilators_available != prev_vent:
+                capacity_changes.append(
+                    f"ventilators from {prev_vent} to {hospital.ventilators_available}"
+                )
 
         if "nurses_on_duty" in data and data["nurses_on_duty"] is not None:
+            prev_nurses = hospital.nurses_on_duty
             hospital.nurses_on_duty = parse_non_negative_int(
                 data["nurses_on_duty"], "nurses_on_duty"
             )
             changes.append(f"Nurses={hospital.nurses_on_duty}")
+            if hospital.nurses_on_duty != prev_nurses:
+                capacity_changes.append(
+                    f"nurses on duty from {prev_nurses} to {hospital.nurses_on_duty}"
+                )
 
         # Support blood inventory updates as dict, list, or single blood_group/units_available
         updates_map = {}
@@ -1770,6 +1833,7 @@ def api_nurse_update_resources():
             if group not in BLOOD_GROUPS:
                 raise ValueError(f"Invalid blood group: {group}")
             units = parse_non_negative_int(raw_units, f"units for {group}")
+            prev_units = prev_stock.get(group, 0)
             inv = BloodInventory.query.filter_by(
                 hospital_id=hospital.id, blood_group=group
             ).first()
@@ -1786,6 +1850,8 @@ def api_nurse_update_resources():
                     )
                 )
             changes.append(f"{group}={units}u")
+            if units != prev_units:
+                blood_changes.append(f"{group}: {prev_units}u -> {units}u")
     except ValueError as err:
         db.session.rollback()
         return jsonify({"error": str(err)}), 400
@@ -1799,12 +1865,27 @@ def api_nurse_update_resources():
         target_type="Hospital",
         target_id=hospital.id,
     )
-    record_admin_notification(
-        current_user,
-        hospital.name,
-        f"Updated blood/ICU resources at {hospital.name}: {', '.join(changes)}",
-        category="Blood & ICU Resources",
-    )
+    if capacity_changes:
+        record_admin_notification(
+            current_user,
+            hospital.name,
+            f"Updated {', '.join(capacity_changes)} at {hospital.name}",
+            category="ICU Beds",
+        )
+    if blood_changes:
+        record_admin_notification(
+            current_user,
+            hospital.name,
+            f"Updated blood stock ({', '.join(blood_changes)}) at {hospital.name}",
+            category="Blood Stock",
+        )
+    if not capacity_changes and not blood_changes:
+        record_admin_notification(
+            current_user,
+            hospital.name,
+            f"Verified ICU/Blood resource levels at {hospital.name}: {', '.join(changes)}",
+            category="ICU Beds",
+        )
     db.session.commit()
 
     return jsonify(
@@ -1871,8 +1952,8 @@ def api_doctor_update_surgery():
     record_admin_notification(
         current_user,
         hospital.name,
-        f"Updated surgical/OT readiness at {hospital.name}: {', '.join(changes)}",
-        category="Surgical & OT Readiness",
+        f"Updated OT/surgical readiness at {hospital.name}: {', '.join(changes)}",
+        category="OT Status",
     )
     db.session.commit()
 
@@ -1937,8 +2018,8 @@ def api_doctor_approve_transfer():
         record_admin_notification(
             current_user,
             current_user.hospital.name if current_user.hospital else organ.district,
-            f"Updated Organ Pledge HNX-ORG-{100 + organ.id} ({organ.organ_type}, {organ.blood_group}) -> {organ.status}",
-            category="Organ Nodal Readiness",
+            f"Approved Organ Pledge HNX-ORG-{100 + organ.id} ({organ.organ_type}, {organ.blood_group}) -> {organ.status}",
+            category="Organ Nodal",
         )
 
     if sos_id is not None:
@@ -1971,11 +2052,12 @@ def api_doctor_approve_transfer():
             target_type="EmergencySOS",
             target_id=sos.id,
         )
+        code = sos.tracking_code or f"HNX-SOS-{100 + sos.id}"
         record_admin_notification(
             current_user,
             sos.hospital_name,
-            f"Approved SOS {sos.tracking_code or ('#' + str(sos.id))} ({sos.patient_name}, {sos.blood_group}) -> {sos.status}",
-            category="Blood SOS Verification",
+            f"Approved & dispatched {sos.blood_group} match for {code} ({sos.patient_name}) -> {sos.status}",
+            category="Match Approved",
         )
 
     db.session.commit()
@@ -2033,14 +2115,18 @@ def api_admin_verify_sos(sos_id):
         target_type="EmergencySOS",
         target_id=sos.id,
     )
-    if current_user.role == "doctor":
-        code = sos.tracking_code or f"HNX-SOS-{100 + sos.id}"
-        record_admin_notification(
-            current_user,
-            sos.hospital_name,
-            f"{verb.lower()} SOS {code} ({sos.patient_name}, {sos.blood_group}) -> {sos.status}",
-            category="Blood SOS Verification",
-        )
+    code = sos.tracking_code or f"HNX-SOS-{100 + sos.id}"
+    summary_text = (
+        f"Marked {code} ({sos.patient_name}, {sos.blood_group}) as Fulfilled at {sos.hospital_name}"
+        if new_status == "Fulfilled"
+        else f"Approved & dispatched {sos.blood_group} match for {code} ({sos.patient_name}) at {sos.hospital_name}"
+    )
+    record_admin_notification(
+        current_user,
+        sos.hospital_name,
+        summary_text,
+        category="Match Approved",
+    )
     db.session.commit()
 
     return jsonify(
@@ -2159,6 +2245,12 @@ def api_admin_add_hospital():
         target_type="Hospital",
         target_id=hospital.id,
     )
+    record_admin_notification(
+        current_user,
+        hospital.name,
+        f"Added hospital {hospital.name} ({hospital.district}) to Kerala emergency grid",
+        category="Admin Config",
+    )
     db.session.commit()
 
     return (
@@ -2175,8 +2267,8 @@ def api_admin_add_hospital():
 @app.route("/api/admin/notifications", methods=["GET"])
 @role_required("admin")
 def api_admin_notifications():
-    """Return real-time Doctor/Nurse update notifications and unread count for Admin."""
-    rows = AdminNotification.query.order_by(AdminNotification.id.desc()).limit(50).all()
+    """Return real-time live activity notifications and unread count strictly for Admin."""
+    rows = AdminNotification.query.order_by(AdminNotification.id.desc()).limit(100).all()
     unread_count = AdminNotification.query.filter_by(is_read_by_admin=False).count()
     return jsonify(
         {
@@ -3034,6 +3126,39 @@ def ensure_expanded_kerala_seed():
             sos.tracking_code = f"HNX-SOS-{100 + sos.id}"
         if not sos.response_token:
             sos.response_token = secrets.token_urlsafe(12)
+
+    if AdminNotification.query.count() == 0:
+        db.session.add_all(
+            [
+                AdminNotification(
+                    actor_name="Public (Shahana)",
+                    actor_role="patient",
+                    hospital_name="Govt. Medical College Manjeri",
+                    action_summary="Submitted Emergency Blood SOS HNX-SOS-101: 3u O- for Shahana (Critical — Within 1 Hour) at Govt. Medical College Manjeri, Malappuram",
+                    category="Blood SOS",
+                    is_read_by_admin=False,
+                    created_at=now - timedelta(minutes=12),
+                ),
+                AdminNotification(
+                    actor_name="DR Isha",
+                    actor_role="doctor",
+                    hospital_name="Aster MIMS Kozhikode",
+                    action_summary="Approved & dispatched AB- match for HNX-SOS-102 (Nidhin) -> Verified & Dispatched",
+                    category="Match Approved",
+                    is_read_by_admin=False,
+                    created_at=now - timedelta(minutes=30),
+                ),
+                AdminNotification(
+                    actor_name="Fawas Ibrahim",
+                    actor_role="patient",
+                    hospital_name="Amrita Institute Kochi",
+                    action_summary="Confirmed rapid response for HNX-SOS-103 at Amrita Institute Kochi (Donor En Route, ETA 15 mins)",
+                    category="Blood SOS",
+                    is_read_by_admin=False,
+                    created_at=now - timedelta(minutes=2),
+                ),
+            ]
+        )
 
     if added_hospitals or added_donors:
         record_audit(

@@ -458,6 +458,103 @@
       .sos-mobile-list { display: none; }
       .sos-desktop-table { display: block; }
     }
+    .admin-mobile-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      width: 100%;
+    }
+    .admin-desktop-table {
+      display: none;
+      width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+    .admin-desktop-table table {
+      min-width: 760px;
+      width: 100%;
+    }
+    .admin-desktop-table th,
+    .admin-nowrap {
+      white-space: nowrap;
+    }
+    .admin-mobile-card {
+      background: var(--surface-alt);
+      backdrop-filter: blur(14px) saturate(160%);
+      -webkit-backdrop-filter: blur(14px) saturate(160%);
+      border: 1px solid var(--glass-border);
+      border-radius: 16px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      box-shadow: var(--shadow);
+    }
+    .admin-mobile-card.unread {
+      border-left: 4px solid var(--cyan);
+      background: rgba(13, 148, 136, 0.09);
+    }
+    html.dark .admin-mobile-card.unread {
+      background: rgba(13, 148, 136, 0.18);
+    }
+    .notif-unread-row {
+      background: rgba(13, 148, 136, 0.08);
+    }
+    html.dark .notif-unread-row {
+      background: rgba(13, 148, 136, 0.16);
+    }
+    .admin-card-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .admin-card-field {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+    .admin-card-label {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--muted);
+    }
+    .admin-filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .filter-pill {
+      border: 1px solid var(--line);
+      background: var(--surface-solid);
+      color: var(--muted);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.2s ease;
+    }
+    .filter-pill:hover {
+      border-color: var(--cyan);
+      color: var(--ink);
+    }
+    .filter-pill.active {
+      background: linear-gradient(135deg, var(--teal) 0%, var(--cyan) 100%);
+      color: #ffffff;
+      border-color: transparent;
+      box-shadow: 0 4px 12px rgba(8, 145, 178, 0.25);
+    }
+    @media (min-width: 768px) {
+      .admin-mobile-list { display: none; }
+      .admin-desktop-table { display: block; }
+    }
     @media (max-width: 768px) {
       input, select, textarea {
         font-size: 16px;
@@ -710,25 +807,42 @@
 
     <!-- ADMIN COMMAND CENTER (Vertical Top-to-Bottom Stacked) -->
     <section class="hidden" id="panelAdmin" style="display:flex;flex-direction:column;gap:18px;">
-      <!-- Real-Time Staff Activity & Update Notifications -->
-      <div class="card" id="adminNotificationsCard" style="margin-bottom:0;border-top:4px solid var(--cyan);">
+      <!-- Real-Time Staff Activity & Update Notifications (Strictly Admin-Only) -->
+      <div class="card hidden" id="adminNotificationsCard" style="margin-bottom:0;border-top:4px solid var(--cyan);">
         <div class="card-header">
           <div>
-            <div class="card-title">Real-Time Staff Activity &amp; Update Notifications</div>
-            <div class="card-sub">Live alerts whenever Doctors or Nurses update SOS status, blood units, ICU/OT, or organ readiness</div>
+            <div class="card-title">All Live Updates &amp; Activity &mdash; Real-Time Staff &amp; SOS Feed</div>
+            <div class="card-sub">Automatically logs every Blood SOS alert, Doctor match approval, Nurse ICU/blood stock update, and Admin action</div>
           </div>
           <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
-            <span class="pill pill-red" id="adminUnreadBadge">0 New Staff Updates</span>
+            <span class="pill pill-red" id="adminUnreadBadge">0 Unread Updates</span>
             <button type="button" class="btn btn-outline btn-sm" onclick="markAllNotificationsRead()">Mark All as Read</button>
           </div>
         </div>
-        <div class="table-wrap" style="max-height:260px;">
+        <div class="admin-filter-bar" id="adminNotifFilters">
+          <button type="button" class="filter-pill active" data-filter="all" onclick="setAdminNotifFilter('all')">All</button>
+          <button type="button" class="filter-pill" data-filter="sos" onclick="setAdminNotifFilter('sos')">SOS Alerts</button>
+          <button type="button" class="filter-pill" data-filter="doctor" onclick="setAdminNotifFilter('doctor')">Doctor Approvals</button>
+          <button type="button" class="filter-pill" data-filter="nurse" onclick="setAdminNotifFilter('nurse')">Nurse / ICU Updates</button>
+          <button type="button" class="filter-pill" data-filter="blood" onclick="setAdminNotifFilter('blood')">Blood Stock</button>
+        </div>
+        <div id="adminNotificationsCards" class="admin-mobile-list">
+          <div style="color:var(--muted);font-size:13px;">Loading live activity feed...</div>
+        </div>
+        <div class="table-wrap admin-desktop-table" style="max-height:360px;">
           <table>
             <thead>
-              <tr><th>Time (UTC)</th><th>Staff Member</th><th>Hospital</th><th>Category</th><th>Update Summary</th><th>State</th></tr>
+              <tr>
+                <th>Time (UTC)</th>
+                <th>Actor &amp; Role</th>
+                <th>Hospital</th>
+                <th>Category</th>
+                <th>Update Summary</th>
+                <th>State</th>
+              </tr>
             </thead>
             <tbody id="adminNotificationsBody">
-              <tr><td colspan="6" style="color:var(--muted);">Waiting for staff updates...</td></tr>
+              <tr><td colspan="6" style="color:var(--muted);">Waiting for live updates...</td></tr>
             </tbody>
           </table>
         </div>
@@ -799,7 +913,10 @@
           <button class="btn btn-outline btn-sm" onclick="loadAuditLogs()">Refresh Audit Logs</button>
         </div>
         <div id="adminRoleCounts" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;"></div>
-        <div class="table-wrap" style="max-height:320px;">
+        <div id="auditLogsCards" class="admin-mobile-list">
+          <div style="color:var(--muted);font-size:13px;">Loading audit logs...</div>
+        </div>
+        <div class="table-wrap admin-desktop-table" style="max-height:340px;">
           <table>
             <thead>
               <tr><th>Time (UTC)</th><th>Actor</th><th>Action</th><th>Details</th></tr>
@@ -819,10 +936,13 @@
           </div>
           <button class="btn btn-outline btn-sm" onclick="loadDispatchLogs()">Refresh Dispatch Logs</button>
         </div>
-        <div class="table-wrap" style="max-height:320px;">
+        <div id="dispatchLogsCards" class="admin-mobile-list">
+          <div style="color:var(--muted);font-size:13px;">Loading dispatch logs...</div>
+        </div>
+        <div class="table-wrap admin-desktop-table" style="max-height:340px;">
           <table>
             <thead>
-              <tr><th>Time (UTC)</th><th>SOS #</th><th>Donor</th><th>Channel</th><th>Recipient</th><th>Status</th></tr>
+              <tr><th>Time (UTC)</th><th>SOS ID</th><th>Recipient Name</th><th>Channel</th><th>Recipient Contact</th><th>Status</th></tr>
             </thead>
             <tbody id="dispatchLogsBody">
               <tr><td colspan="6" style="color:var(--muted);">Loading dispatch logs...</td></tr>
@@ -916,6 +1036,11 @@
 
     async function logout() {
       stopAdminNotifPolling();
+      adminNotifCache = [];
+      const tbody = document.getElementById("adminNotificationsBody");
+      const cardsBox = document.getElementById("adminNotificationsCards");
+      if (tbody) tbody.innerHTML = "";
+      if (cardsBox) cardsBox.innerHTML = "";
       try {
         await apiFetch("/api/logout", { method: "POST" });
       } catch (_) {}
@@ -963,12 +1088,14 @@
       const panelMatchApproval = document.getElementById("panelMatchApproval");
       const panelStaffRegistry = document.getElementById("panelStaffRegistry");
       const panelAdmin = document.getElementById("panelAdmin");
+      const adminNotifCard = document.getElementById("adminNotificationsCard");
 
       panelNurse.classList.add("hidden");
       panelDoctor.classList.add("hidden");
       panelMatchApproval.classList.add("hidden");
       panelStaffRegistry.classList.add("hidden");
       panelAdmin.classList.add("hidden");
+      if (adminNotifCard) adminNotifCard.classList.add("hidden");
 
       if (!currentUser) {
         userDisplay.textContent = "Not signed in";
@@ -988,7 +1115,10 @@
       if (currentUser.role === "doctor") panelDoctor.classList.remove("hidden");
       if (currentUser.role === "doctor" || currentUser.role === "admin") panelMatchApproval.classList.remove("hidden");
       panelStaffRegistry.classList.remove("hidden");
-      if (currentUser.role === "admin") panelAdmin.classList.remove("hidden");
+      if (currentUser.role === "admin") {
+        panelAdmin.classList.remove("hidden");
+        if (adminNotifCard) adminNotifCard.classList.remove("hidden");
+      }
 
       const hosp = (dashboardData?.hospitals || []).find(h => h.id === currentUser.hospital_id);
       if (hosp) {
@@ -1268,9 +1398,12 @@
       }
     }
 
+    const ADMIN_NOTIF_STORAGE_KEY = "humonexus_admin_live_feed_v1";
     let adminNotifPollTimer = null;
     let seenNotifIds = new Set();
     let notifInitialized = false;
+    let adminNotifCache = [];
+    let activeNotifFilter = "all";
 
     function startAdminNotifPolling() {
       stopAdminNotifPolling();
@@ -1290,14 +1423,113 @@
       notifInitialized = false;
     }
 
+    function rolePillClass(role) {
+      const r = String(role || "").toLowerCase();
+      if (r === "admin") return "pill-purple";
+      if (r === "doctor") return "pill-blue";
+      if (r === "nurse") return "pill-green";
+      return "pill-amber";
+    }
+
+    function categoryPillClass(category) {
+      const c = String(category || "").toLowerCase();
+      if (c.includes("sos")) return "pill-red";
+      if (c.includes("match") || c.includes("approv") || c.includes("ot")) return "pill-blue";
+      if (c.includes("icu")) return "pill-green";
+      if (c.includes("blood stock")) return "pill-amber";
+      return "pill-purple";
+    }
+
+    function matchesNotifFilter(n, filterKey) {
+      if (filterKey === "all") return true;
+      const cat = String(n.category || "").toLowerCase();
+      const role = String(n.actor_role || "").toLowerCase();
+      if (filterKey === "sos") return cat.includes("blood sos") || cat.includes("sos");
+      if (filterKey === "doctor") return cat.includes("match") || cat.includes("ot") || cat.includes("organ") || role === "doctor";
+      if (filterKey === "nurse") return cat.includes("icu") || (role === "nurse" && !cat.includes("blood stock"));
+      if (filterKey === "blood") return cat.includes("blood stock");
+      return true;
+    }
+
+    function setAdminNotifFilter(filterKey) {
+      activeNotifFilter = filterKey;
+      document.querySelectorAll("#adminNotifFilters .filter-pill").forEach(btn => {
+        btn.classList.toggle("active", btn.getAttribute("data-filter") === filterKey);
+      });
+      renderAdminNotifications();
+    }
+
+    function renderAdminNotifications() {
+      const tbody = document.getElementById("adminNotificationsBody");
+      const cardsBox = document.getElementById("adminNotificationsCards");
+      const filtered = adminNotifCache.filter(n => matchesNotifFilter(n, activeNotifFilter));
+
+      if (tbody) {
+        tbody.innerHTML = filtered.length
+          ? filtered.map(n => {
+              const ts = (n.timestamp || "").replace("T", " ").slice(0, 19);
+              const rCls = rolePillClass(n.actor_role);
+              const cCls = categoryPillClass(n.category);
+              return `
+                <tr class="${n.is_read_by_admin ? "" : "notif-unread-row"}">
+                  <td class="admin-nowrap" style="font-size:11px;color:var(--muted);">${escapeHtml(ts)}</td>
+                  <td class="admin-nowrap"><strong>${escapeHtml(n.actor_name)}</strong> <span class="pill ${rCls}">${escapeHtml(n.actor_role)}</span></td>
+                  <td style="font-size:12px;">${escapeHtml(n.hospital_name)}</td>
+                  <td class="admin-nowrap"><span class="pill ${cCls}">${escapeHtml(n.category)}</span></td>
+                  <td style="font-size:12px;min-width:240px;">${escapeHtml(n.action_summary)}</td>
+                  <td class="admin-nowrap"><span class="pill ${n.is_read_by_admin ? "pill-blue" : "pill-red"}">${n.is_read_by_admin ? "Read" : "Unread"}</span></td>
+                </tr>
+              `;
+            }).join("")
+          : `<tr><td colspan="6" style="color:var(--muted);">No live activity records match this filter.</td></tr>`;
+      }
+
+      if (cardsBox) {
+        cardsBox.innerHTML = filtered.length
+          ? filtered.map(n => {
+              const ts = (n.timestamp || "").replace("T", " ").slice(0, 19);
+              const rCls = rolePillClass(n.actor_role);
+              const cCls = categoryPillClass(n.category);
+              return `
+                <div class="admin-mobile-card ${n.is_read_by_admin ? "" : "unread"}">
+                  <div class="admin-card-top">
+                    <span class="pill pill-purple" style="font-size:10px;">${escapeHtml(ts)}</span>
+                    <span class="pill ${n.is_read_by_admin ? "pill-blue" : "pill-red"}">${n.is_read_by_admin ? "Read" : "Unread"}</span>
+                  </div>
+                  <div class="admin-card-top" style="justify-content:flex-start;">
+                    <strong style="font-size:13px;">${escapeHtml(n.actor_name)}</strong>
+                    <span class="pill ${rCls}">${escapeHtml(n.actor_role)}</span>
+                    <span class="pill ${cCls}">${escapeHtml(n.category)}</span>
+                  </div>
+                  <div class="admin-card-field">
+                    <span class="admin-card-label">Hospital</span>
+                    <span style="font-size:12px;font-weight:600;">${escapeHtml(n.hospital_name)}</span>
+                  </div>
+                  <div class="admin-card-field">
+                    <span class="admin-card-label">Update Summary</span>
+                    <span style="font-size:12px;overflow-wrap:break-word;white-space:normal;">${escapeHtml(n.action_summary)}</span>
+                  </div>
+                </div>
+              `;
+            }).join("")
+          : `<div style="color:var(--muted);font-size:13px;">No live activity records match this filter.</div>`;
+      }
+    }
+
     async function loadAdminNotifications(isPoll = false) {
+      if (currentUser?.role !== "admin") return;
       try {
         const data = await apiFetch("/api/admin/notifications");
         const list = data.notifications || [];
+        adminNotifCache = list;
+        try {
+          localStorage.setItem(ADMIN_NOTIF_STORAGE_KEY, JSON.stringify(list));
+        } catch (_) {}
+
         const unread = Number(data.unread_count || 0);
         const badge = document.getElementById("adminUnreadBadge");
         if (badge) {
-          badge.textContent = unread > 0 ? `${unread} New Staff Update${unread === 1 ? "" : "s"}` : "All Caught Up";
+          badge.textContent = unread > 0 ? `${unread} Unread Update${unread === 1 ? "" : "s"}` : "All Caught Up";
           badge.className = `pill ${unread > 0 ? "pill-red" : "pill-green"}`;
         }
 
@@ -1309,26 +1541,16 @@
         }
         list.forEach(n => seenNotifIds.add(n.id));
         notifInitialized = true;
-
-        const tbody = document.getElementById("adminNotificationsBody");
-        if (!tbody) return;
-        tbody.innerHTML = list.length
-          ? list.map(n => {
-              const ts = (n.timestamp || "").replace("T", " ").slice(0, 19);
-              const roleCls = n.actor_role === "doctor" ? "pill-blue" : "pill-green";
-              return `
-                <tr style="${n.is_read_by_admin ? "" : "background:rgba(240,253,250,0.85);"}">
-                  <td style="white-space:nowrap;font-size:11px;color:var(--muted);">${escapeHtml(ts)}</td>
-                  <td><strong>${escapeHtml(n.actor_name)}</strong><br/><span class="pill ${roleCls}">${escapeHtml(n.actor_role)}</span></td>
-                  <td style="font-size:12px;">${escapeHtml(n.hospital_name)}</td>
-                  <td><span class="pill pill-purple">${escapeHtml(n.category)}</span></td>
-                  <td style="font-size:12px;">${escapeHtml(n.action_summary)}</td>
-                  <td><span class="pill ${n.is_read_by_admin ? "pill-blue" : "pill-red"}">${n.is_read_by_admin ? "Read" : "Unread"}</span></td>
-                </tr>
-              `;
-            }).join("")
-          : `<tr><td colspan="6" style="color:var(--muted);">No Doctor or Nurse update notifications yet.</td></tr>`;
-      } catch (_) {}
+        renderAdminNotifications();
+      } catch (_) {
+        try {
+          const cached = localStorage.getItem(ADMIN_NOTIF_STORAGE_KEY);
+          if (cached) {
+            adminNotifCache = JSON.parse(cached) || [];
+            renderAdminNotifications();
+          }
+        } catch (_) {}
+      }
     }
 
     async function markAllNotificationsRead() {
@@ -1337,7 +1559,11 @@
           method: "POST",
           body: JSON.stringify({}),
         });
-        toast("All staff notifications marked as read.", "ok");
+        adminNotifCache = adminNotifCache.map(n => ({ ...n, is_read_by_admin: true }));
+        try {
+          localStorage.setItem(ADMIN_NOTIF_STORAGE_KEY, JSON.stringify(adminNotifCache));
+        } catch (_) {}
+        toast("All live activity notifications marked as read.", "ok");
         await loadAdminNotifications(false);
       } catch (err) {
         toast(err.message, "err");
@@ -1353,19 +1579,51 @@
           .join("");
         const logs = data.audit_logs || data.logs || [];
         const tbody = document.getElementById("auditLogsBody");
+        const cardsBox = document.getElementById("auditLogsCards");
+
         tbody.innerHTML = logs.length
           ? logs.map(l => {
               const ts = (l.created_at || l.timestamp || "").replace("T", " ").slice(0, 19);
+              const rCls = rolePillClass(l.actor_role);
               return `
                 <tr>
-                  <td style="white-space:nowrap;font-size:11px;color:var(--muted);">${escapeHtml(ts)}</td>
-                  <td><strong>${escapeHtml(l.actor_role)}</strong><br/><span style="font-size:11px;color:var(--muted);">${escapeHtml(l.actor_email)}</span></td>
-                  <td><span class="pill pill-blue">${escapeHtml(l.action)}</span></td>
-                  <td style="font-size:12px;">${escapeHtml(l.details)}</td>
+                  <td class="admin-nowrap" style="font-size:11px;color:var(--muted);">${escapeHtml(ts)}</td>
+                  <td class="admin-nowrap"><span class="pill ${rCls}">${escapeHtml(l.actor_role)}</span><br/><span style="font-size:11px;color:var(--muted);">${escapeHtml(l.actor_email)}</span></td>
+                  <td class="admin-nowrap"><span class="pill pill-blue">${escapeHtml(l.action)}</span></td>
+                  <td style="font-size:12px;min-width:260px;">${escapeHtml(l.details)}</td>
                 </tr>
               `;
             }).join("")
           : `<tr><td colspan="4" style="color:var(--muted);">No audit logs recorded yet.</td></tr>`;
+
+        if (cardsBox) {
+          cardsBox.innerHTML = logs.length
+            ? logs.map(l => {
+                const ts = (l.created_at || l.timestamp || "").replace("T", " ").slice(0, 19);
+                const rCls = rolePillClass(l.actor_role);
+                return `
+                  <div class="admin-mobile-card">
+                    <div class="admin-card-top">
+                      <span class="pill pill-purple" style="font-size:10px;">${escapeHtml(ts)}</span>
+                      <span class="pill ${rCls}">${escapeHtml(l.actor_role)}</span>
+                    </div>
+                    <div class="admin-card-field">
+                      <span class="admin-card-label">Actor</span>
+                      <span style="font-size:12px;font-weight:600;word-break:break-all;">${escapeHtml(l.actor_email)}</span>
+                    </div>
+                    <div class="admin-card-field">
+                      <span class="admin-card-label">Action</span>
+                      <div><span class="pill pill-blue">${escapeHtml(l.action)}</span></div>
+                    </div>
+                    <div class="admin-card-field">
+                      <span class="admin-card-label">Details</span>
+                      <span style="font-size:12px;overflow-wrap:break-word;white-space:normal;">${escapeHtml(l.details)}</span>
+                    </div>
+                  </div>
+                `;
+              }).join("")
+            : `<div style="color:var(--muted);font-size:13px;">No audit logs recorded yet.</div>`;
+        }
       } catch (err) {
         toast(err.message, "err");
       }
@@ -1376,21 +1634,55 @@
         const data = await apiFetch("/api/admin/dispatch-logs");
         const logs = data.dispatch_logs || [];
         const tbody = document.getElementById("dispatchLogsBody");
+        const cardsBox = document.getElementById("dispatchLogsCards");
+
         tbody.innerHTML = logs.length
           ? logs.map(l => {
               const ts = (l.timestamp || "").replace("T", " ").slice(0, 19);
+              const sosCode = l.tracking_code || `HNX-SOS-${100 + Number(l.sos_id || 0)}`;
+              const chCls = l.channel === "Email" ? "pill-blue" : (l.channel === "WhatsApp" ? "pill-amber" : "pill-green");
               return `
                 <tr>
-                  <td style="white-space:nowrap;font-size:11px;color:var(--muted);">${escapeHtml(ts)}</td>
-                  <td><strong>#${l.sos_id}</strong></td>
-                  <td>${escapeHtml(l.donor_name)}</td>
-                  <td><span class="pill ${l.channel === "Email" ? "pill-blue" : "pill-green"}">${escapeHtml(l.channel)}</span></td>
-                  <td style="font-size:12px;">${escapeHtml(l.recipient)}</td>
-                  <td><span class="pill pill-purple">${escapeHtml(l.status)}</span></td>
+                  <td class="admin-nowrap" style="font-size:11px;color:var(--muted);">${escapeHtml(ts)}</td>
+                  <td class="admin-nowrap"><strong>#${escapeHtml(sosCode)}</strong></td>
+                  <td class="admin-nowrap">${escapeHtml(l.donor_name)}</td>
+                  <td class="admin-nowrap"><span class="pill ${chCls}">${escapeHtml(l.channel)}</span></td>
+                  <td style="font-size:12px;word-break:break-all;">${escapeHtml(l.recipient)}</td>
+                  <td class="admin-nowrap"><span class="pill pill-purple">${escapeHtml(l.status)}</span></td>
                 </tr>
               `;
             }).join("")
           : `<tr><td colspan="6" style="color:var(--muted);">No dispatch logs recorded yet.</td></tr>`;
+
+        if (cardsBox) {
+          cardsBox.innerHTML = logs.length
+            ? logs.map(l => {
+                const ts = (l.timestamp || "").replace("T", " ").slice(0, 19);
+                const sosCode = l.tracking_code || `HNX-SOS-${100 + Number(l.sos_id || 0)}`;
+                const chCls = l.channel === "Email" ? "pill-blue" : (l.channel === "WhatsApp" ? "pill-amber" : "pill-green");
+                return `
+                  <div class="admin-mobile-card">
+                    <div class="admin-card-top">
+                      <span class="pill pill-purple" style="font-size:10px;">${escapeHtml(ts)}</span>
+                      <span class="pill pill-purple">#${escapeHtml(sosCode)}</span>
+                    </div>
+                    <div class="admin-card-top" style="justify-content:flex-start;">
+                      <strong style="font-size:13px;">${escapeHtml(l.donor_name)}</strong>
+                      <span class="pill ${chCls}">${escapeHtml(l.channel)}</span>
+                    </div>
+                    <div class="admin-card-field">
+                      <span class="admin-card-label">Recipient Contact</span>
+                      <span style="font-size:12px;word-break:break-all;">${escapeHtml(l.recipient)}</span>
+                    </div>
+                    <div class="admin-card-field">
+                      <span class="admin-card-label">Status</span>
+                      <div><span class="pill pill-purple">${escapeHtml(l.status)}</span></div>
+                    </div>
+                  </div>
+                `;
+              }).join("")
+            : `<div style="color:var(--muted);font-size:13px;">No dispatch logs recorded yet.</div>`;
+        }
       } catch (err) {
         toast(err.message, "err");
       }
