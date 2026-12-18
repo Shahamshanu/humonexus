@@ -4,7 +4,7 @@
   const STORAGE_KEY = "humonexus_gh_pages_state_v1";
   const SESSION_KEY = "humonexus_gh_pages_session_v1";
   const DATA_VERSION_KEY = "humonexus_data_version";
-  const HUMONEXUS_DATA_VERSION = "v2";
+  const HUMONEXUS_DATA_VERSION = "v3";
 
   const KERALA_DISTRICTS = [
     "Thiruvananthapuram", "Kollam", "Pathanamthitta", "Alappuzha", "Kottayam",
@@ -146,7 +146,7 @@
 
     const rawDonors = [
       ["Viva Rapid-Response Donor", "donor.kerala@humonexus.in", "+91 98470 11223", "O+", "Malappuram", null, "24/7 Viva Rapid Response", true, "user123"],
-      ["Muhammed Fidhan", "fidhan.kvm@gmail.com", "+91-7356623259", "A+", "Ernakulam", null, "24/7 Emergency", true, "fidhan@123"],
+      ["Muhammed Fidhan", "fidhan.kvm@gmail.com", "+91-7356623259", "A+", "Malappuram", null, "24/7 Emergency", true, "fidhan@123"],
       ["Muhammed Nashid (Biker Lead)", "nashid.biker@gmail.com", "+91-9847000404", "O-", "Malappuram", 135, "24/7 Emergency", true, "user123", 21],
       ["Muhammed Jaseel", "jaseel.biker@gmail.com", "+91-9895112201", "B+", "Kozhikode", 180, "6 PM - 9 AM", true, "user123"],
       ["Hadi", "hadi@gmail.com", "+91-9072242069", "AB+", "Thrissur", 102, "Weekends & Nights", true, "hadi@123"],

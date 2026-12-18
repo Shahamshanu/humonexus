@@ -1,4 +1,4 @@
-const CACHE_NAME = "humonexus-shell-v10";
+const CACHE_NAME = "humonexus-shell-v11";
 const STATIC_ASSETS = [
   "./",
   "index.html",
