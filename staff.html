@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#0B192C" />
+  <meta name="theme-color" content="#060d1a" />
   <title>HUMONEXUS | Hospital &amp; Staff Command Portal</title>
   <link rel="icon" type="image/png" sizes="192x192" href="static/icon-192.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="static/apple-touch-icon.png" />
@@ -13,12 +13,13 @@
   <script>
     (function () {
       try {
-        var pref = localStorage.getItem("theme") || "auto";
-        var prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
-        var isDark = pref === "dark" || (pref === "auto" && prefersDark);
+        var theme = localStorage.getItem("humonexus_global_theme") || "dark";
+        var isDark = theme !== "light";
         document.documentElement.classList.toggle("dark", isDark);
-        document.documentElement.setAttribute("data-theme-pref", pref);
-      } catch (_) {}
+        document.documentElement.setAttribute("data-theme", isDark ? "dark" : "light");
+      } catch (_) {
+        document.documentElement.classList.add("dark");
+      }
     })();
   </script>
   <style>
@@ -94,7 +95,40 @@
       -webkit-overflow-scrolling: touch;
       padding-bottom: env(safe-area-inset-bottom);
       -webkit-font-smoothing: antialiased;
-      transition: background-color 0.25s ease, color 0.25s ease;
+      transition: background-color 0.4s ease, color 0.3s ease;
+    }
+    /* Default arrow cursor across layout, cards, headings, and labels */
+    html, body, div, section, header, main, footer, nav, table, th, td, p, span, h1, h2, h3, h4, h5, h6, label {
+      cursor: default;
+    }
+    input[type="text"],
+    input[type="email"],
+    input[type="password"],
+    input[type="tel"],
+    input[type="number"],
+    input[type="search"],
+    input[type="url"],
+    textarea,
+    [contenteditable="true"] {
+      cursor: text;
+      user-select: text;
+    }
+    a, button, select, input[type="checkbox"], input[type="radio"], [role="button"], a *, button * {
+      cursor: pointer;
+    }
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    html, body, .topbar, .card, .sos-mobile-card, .admin-mobile-card, .pill, input, select, table, th, td, .filter-pill {
+      transition: background-color 0.4s ease, color 0.3s ease, border-color 0.35s ease, box-shadow 0.35s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .card, .sos-mobile-card, .admin-mobile-card, tbody tr {
+      animation: fadeSlideUp 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    @media (hover: hover) {
+      .card:hover { transform: translateY(-2px); }
+      .btn:hover { transform: translateY(-1px); }
     }
     html.dark body {
       background-image:
@@ -598,11 +632,6 @@
         </div>
       </div>
       <div class="header-actions">
-        <select id="themeSelector" class="theme-select" aria-label="Color Theme">
-          <option value="auto">Theme: Auto</option>
-          <option value="light">Theme: Light</option>
-          <option value="dark">Theme: Dark</option>
-        </select>
         <a href="./" class="btn btn-ghost-light btn-sm">&larr; Public Emergency Portal</a>
         <div class="user-chip" id="userChip">
           <span id="userDisplay">Not signed in</span>
@@ -776,8 +805,9 @@
           </div>
           <span class="pill pill-green">Donor Registry</span>
         </div>
-        <div class="table-wrap" style="max-height:340px;">
-          <table>
+        <div id="staffDonorsCards" class="admin-mobile-list"></div>
+        <div class="table-wrap admin-desktop-table" style="max-height:360px;">
+          <table style="min-width:720px;width:100%;">
             <thead>
               <tr><th>Donor</th><th>Blood</th><th>District</th><th>Availability</th><th>Status</th></tr>
             </thead>
@@ -794,8 +824,9 @@
           </div>
           <span class="pill pill-purple">Organ Nodal Desk</span>
         </div>
-        <div class="table-wrap" style="max-height:300px;">
-          <table>
+        <div id="staffTransplantCards" class="admin-mobile-list"></div>
+        <div class="table-wrap admin-desktop-table" style="max-height:340px;">
+          <table style="min-width:720px;width:100%;">
             <thead>
               <tr><th>Hospital</th><th>District</th><th>OT Ready</th><th>ICU Beds</th><th>Surgeon Status</th><th>Nodal Contact</th></tr>
             </thead>
@@ -807,6 +838,20 @@
 
     <!-- ADMIN COMMAND CENTER (Vertical Top-to-Bottom Stacked) -->
     <section class="hidden" id="panelAdmin" style="display:flex;flex-direction:column;gap:18px;">
+      <!-- Admin-Only Global Theme Control -->
+      <div class="card" id="adminThemeControlCard" style="margin-bottom:0;border-left:4px solid var(--purple);">
+        <div class="card-header" style="margin-bottom:0;padding-bottom:0;border-bottom:none;">
+          <div>
+            <div class="card-title">Admin Appearance Control &mdash; Global Platform Theme</div>
+            <div class="card-sub">Controls Dark / Light theme across the entire public &amp; staff platform (Dark Mode default)</div>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;">
+            <span class="pill pill-purple" id="adminThemeStatusBadge">Active: Dark Mode</span>
+            <button type="button" class="btn btn-blue btn-sm" id="adminThemeToggleBtn" onclick="toggleAdminGlobalTheme()">Switch to Light Mode</button>
+          </div>
+        </div>
+      </div>
+
       <!-- Real-Time Staff Activity & Update Notifications (Strictly Admin-Only) -->
       <div class="card hidden" id="adminNotificationsCard" style="margin-bottom:0;border-top:4px solid var(--cyan);">
         <div class="card-header">
@@ -1153,28 +1198,74 @@
         document.getElementById("staffDonorsBody").innerHTML = allDonors.length
           ? allDonors.map(u => `
             <tr>
-              <td><strong>${escapeHtml(u.name)}</strong><br/><span style="font-size:11px;color:var(--muted);">${escapeHtml(u.phone || "")}</span></td>
-              <td><span class="blood-chip">${escapeHtml(u.blood_group)}</span></td>
-              <td>${escapeHtml(u.district)}</td>
-              <td style="font-size:12px;">${escapeHtml(u.availability_window || "24/7 Emergency")}</td>
-              <td><span class="pill ${u._eligible ? "pill-green" : "pill-amber"}">${u._eligible ? "Eligible Now" : `Cooldown (${u.cooldown_days_remaining}d left)`}</span></td>
+              <td class="admin-nowrap"><strong>${escapeHtml(u.name)}</strong><br/><span style="font-size:11px;color:var(--muted);">${escapeHtml(u.phone || "")}</span></td>
+              <td class="admin-nowrap"><span class="blood-chip">${escapeHtml(u.blood_group)}</span></td>
+              <td class="admin-nowrap">${escapeHtml(u.district)}</td>
+              <td class="admin-nowrap" style="font-size:12px;">${escapeHtml(u.availability_window || "24/7 Emergency")}</td>
+              <td class="admin-nowrap"><span class="pill ${u._eligible ? "pill-green" : "pill-amber"}">${u._eligible ? "Eligible Now" : `Cooldown (${u.cooldown_days_remaining}d left)`}</span></td>
             </tr>
           `).join("")
           : `<tr><td colspan="5" style="color:var(--muted);">No donors registered.</td></tr>`;
+
+        const donorsCardsBox = document.getElementById("staffDonorsCards");
+        if (donorsCardsBox) {
+          donorsCardsBox.innerHTML = allDonors.length
+            ? allDonors.map((u, idx) => `
+              <div class="admin-mobile-card" style="animation-delay:${Math.min(idx, 12) * 25}ms">
+                <div class="admin-card-top">
+                  <strong style="font-size:15px;line-height:1.35;word-break:normal;color:var(--navy);">${escapeHtml(u.name)}</strong>
+                  <span class="blood-chip" style="white-space:nowrap;">${escapeHtml(u.blood_group)}</span>
+                </div>
+                <div class="admin-card-top" style="justify-content:flex-start;">
+                  <span class="pill pill-blue" style="white-space:nowrap;">${escapeHtml(u.district)}</span>
+                  <span class="pill pill-purple" style="white-space:nowrap;">${escapeHtml(u.availability_window || "24/7 Emergency")}</span>
+                  <span class="pill ${u._eligible ? "pill-green" : "pill-amber"}" style="white-space:nowrap;">${u._eligible ? "Eligible Now" : `Cooldown (${u.cooldown_days_remaining}d left)`}</span>
+                </div>
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding-top:4px;border-top:1px solid var(--line);">
+                  <span class="admin-card-label">Phone</span>
+                  <a class="btn btn-outline btn-sm" href="tel:${escapeHtml(u.phone || "")}" style="white-space:nowrap;min-height:36px;">${escapeHtml(u.phone || "-")}</a>
+                </div>
+              </div>
+            `).join("")
+            : `<div style="color:var(--muted);font-size:13px;">No donors registered.</div>`;
+        }
 
         const centers = dashboardData.organ_transplant_centers || [];
         document.getElementById("staffTransplantBody").innerHTML = centers.length
           ? centers.map(c => `
             <tr>
-              <td><strong>${escapeHtml(c.name)}</strong></td>
-              <td>${escapeHtml(c.district)}</td>
-              <td>${c.ot_rooms_ready}</td>
-              <td>${c.icu_beds_available}</td>
-              <td><span class="pill ${c.surgeon_status === "Available" ? "pill-green" : "pill-amber"}">${escapeHtml(c.surgeon_status)}</span></td>
-              <td style="font-size:12px;">${escapeHtml(c.contact_number)}</td>
+              <td style="font-weight:700;min-width:220px;">${escapeHtml(c.name)}</td>
+              <td class="admin-nowrap"><span class="pill pill-blue">${escapeHtml(c.district)}</span></td>
+              <td class="admin-nowrap">${c.ot_rooms_ready}</td>
+              <td class="admin-nowrap">${c.icu_beds_available}</td>
+              <td class="admin-nowrap"><span class="pill ${c.surgeon_status === "Available" ? "pill-green" : "pill-amber"}">${escapeHtml(c.surgeon_status)}</span></td>
+              <td class="admin-nowrap"><a href="tel:${escapeHtml(c.contact_number)}" style="color:var(--cyan);font-weight:600;text-decoration:none;white-space:nowrap;">${escapeHtml(c.contact_number)}</a></td>
             </tr>
           `).join("")
           : `<tr><td colspan="6" style="color:var(--muted);">No transplant centers found.</td></tr>`;
+
+        const transplantCardsBox = document.getElementById("staffTransplantCards");
+        if (transplantCardsBox) {
+          transplantCardsBox.innerHTML = centers.length
+            ? centers.map((c, idx) => `
+              <div class="admin-mobile-card" style="animation-delay:${Math.min(idx, 12) * 30}ms">
+                <div style="font-weight:700;font-size:15px;line-height:1.35;word-break:normal;color:var(--navy);">${escapeHtml(c.name)}</div>
+                <div class="admin-card-top" style="justify-content:flex-start;">
+                  <span class="pill pill-blue" style="white-space:nowrap;">${escapeHtml(c.district)}</span>
+                  <span class="pill ${c.surgeon_status === "Available" ? "pill-green" : "pill-amber"}" style="white-space:nowrap;">${escapeHtml(c.surgeon_status)}</span>
+                </div>
+                <div style="display:flex;flex-wrap:wrap;gap:8px;">
+                  <span class="pill pill-purple" style="white-space:nowrap;">OT Ready: ${c.ot_rooms_ready}</span>
+                  <span class="pill pill-green" style="white-space:nowrap;">ICU Beds: ${c.icu_beds_available}</span>
+                </div>
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding-top:4px;border-top:1px solid var(--line);">
+                  <span class="admin-card-label">Nodal Contact</span>
+                  <a class="btn btn-blue btn-sm" href="tel:${escapeHtml(c.contact_number)}" style="white-space:nowrap;min-height:36px;">${escapeHtml(c.contact_number)}</a>
+                </div>
+              </div>
+            `).join("")
+            : `<div style="color:var(--muted);font-size:13px;">No transplant centers found.</div>`;
+        }
       }
     }
 
@@ -1688,11 +1779,41 @@
       }
     }
 
+    function syncAdminThemeButton(theme) {
+      const mode = theme === "light" ? "light" : "dark";
+      const badge = document.getElementById("adminThemeStatusBadge");
+      const btn = document.getElementById("adminThemeToggleBtn");
+      if (badge) {
+        badge.textContent = `Active: ${mode === "light" ? "Light Mode" : "Dark Mode"}`;
+        badge.className = `pill ${mode === "light" ? "pill-amber" : "pill-purple"}`;
+      }
+      if (btn) {
+        btn.textContent = mode === "light" ? "Switch to Dark Mode" : "Switch to Light Mode";
+      }
+    }
+
+    async function toggleAdminGlobalTheme() {
+      if (currentUser?.role !== "admin") return;
+      const cur = document.documentElement.classList.contains("dark") ? "dark" : "light";
+      const next = cur === "dark" ? "light" : "dark";
+      try {
+        if (window.HumonexusStaticApi && window.HumonexusStaticApi.setAdminGlobalTheme) {
+          const applied = await window.HumonexusStaticApi.setAdminGlobalTheme(next);
+          syncAdminThemeButton(applied);
+          toast(`Global platform theme updated to ${applied === "light" ? "Light" : "Dark"} Mode.`, "ok");
+        }
+        await loadAdminNotifications(false);
+        await loadAuditLogs();
+      } catch (err) {
+        toast(err.message, "err");
+      }
+    }
+
     (async function bootstrap() {
       initSelects();
       if (window.HumonexusStaticApi) {
-        if (window.HumonexusStaticApi.initThemeSelector) {
-          window.HumonexusStaticApi.initThemeSelector("themeSelector");
+        if (window.HumonexusStaticApi.initGlobalTheme) {
+          await window.HumonexusStaticApi.initGlobalTheme(syncAdminThemeButton);
         }
         if (window.HumonexusStaticApi.initWebNetworkStatus) {
           window.HumonexusStaticApi.initWebNetworkStatus(toast);

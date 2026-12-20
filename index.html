@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#0B192C" />
+  <meta name="theme-color" content="#060d1a" />
   <title>HUMONEXUS | Kerala Emergency Blood, Organ &amp; Surgical Network</title>
   <link rel="icon" type="image/png" sizes="192x192" href="static/icon-192.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="static/apple-touch-icon.png" />
@@ -13,12 +13,13 @@
   <script>
     (function () {
       try {
-        var pref = localStorage.getItem("theme") || "auto";
-        var prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
-        var isDark = pref === "dark" || (pref === "auto" && prefersDark);
+        var theme = localStorage.getItem("humonexus_global_theme") || "dark";
+        var isDark = theme !== "light";
         document.documentElement.classList.toggle("dark", isDark);
-        document.documentElement.setAttribute("data-theme-pref", pref);
-      } catch (_) {}
+        document.documentElement.setAttribute("data-theme", isDark ? "dark" : "light");
+      } catch (_) {
+        document.documentElement.classList.add("dark");
+      }
     })();
   </script>
   <style>
@@ -98,7 +99,29 @@
       -webkit-overflow-scrolling: touch;
       padding-bottom: env(safe-area-inset-bottom);
       -webkit-font-smoothing: antialiased;
-      transition: background-color 0.25s ease, color 0.25s ease;
+      transition: background-color 0.4s ease, color 0.3s ease;
+    }
+    /* Default arrow cursor across layout, cards, headings, and labels */
+    html, body, div, section, header, main, footer, nav, table, th, td, p, span, h1, h2, h3, h4, h5, h6, label {
+      cursor: default;
+    }
+    input[type="text"],
+    input[type="email"],
+    input[type="password"],
+    input[type="tel"],
+    input[type="number"],
+    input[type="search"],
+    input[type="url"],
+    textarea,
+    [contenteditable="true"] {
+      cursor: text;
+      user-select: text;
+    }
+    a, button, select, input[type="checkbox"], input[type="radio"], [role="button"], a *, button * {
+      cursor: pointer;
+    }
+    html, body, .topbar, .glass-card, .card, .feed-card, .hosp-card, .blood-tile, .pill, input, select, textarea, table, th, td, .responsive-mobile-card {
+      transition: background-color 0.4s ease, color 0.3s ease, border-color 0.35s ease, box-shadow 0.35s ease, transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
     }
     html.dark body {
       background-image:
@@ -447,11 +470,82 @@
       to { opacity: 1; transform: translateY(0); }
     }
     .anim-enter {
-      animation: cardSlideUp 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+      animation: fadeSlideUp 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
     }
     @keyframes cardSlideUp {
       from { opacity: 0; transform: translateY(12px) scale(0.985); }
       to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .glass-card, .modal-panel, tbody tr {
+      animation: fadeSlideUp 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    @media (hover: hover) {
+      .glass-card:hover, .card:hover { transform: translateY(-2px); }
+      .btn:hover { transform: translateY(-1px); }
+    }
+    .responsive-mobile-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      width: 100%;
+    }
+    .responsive-desktop-table {
+      display: none;
+      width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+    .responsive-desktop-table table {
+      min-width: 720px;
+      width: 100%;
+    }
+    .responsive-desktop-table th,
+    .nowrap-cell {
+      white-space: nowrap;
+    }
+    .responsive-mobile-card {
+      background: var(--surface-alt);
+      backdrop-filter: blur(14px) saturate(160%);
+      -webkit-backdrop-filter: blur(14px) saturate(160%);
+      border: 1px solid var(--glass-border);
+      border-radius: 16px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      box-shadow: var(--shadow-sm);
+      animation: fadeSlideUp 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    .mobile-card-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .mobile-cap-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .mobile-cap-chip {
+      background: var(--surface-solid);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 6px 10px;
+      font-size: 12px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+    @media (min-width: 768px) {
+      .responsive-mobile-list { display: none; }
+      .responsive-desktop-table { display: block; }
     }
     .grid-2 > *, .grid-3 > *, .kpi-grid > * {
       min-width: 0;
@@ -1072,11 +1166,6 @@
       </div>
       <div class="header-right">
         <span class="live-badge"><span class="live-beacon"></span> KERALA EMERGENCY NETWORK &bull; LIVE</span>
-        <select id="themeSelector" class="theme-select" aria-label="Color Theme">
-          <option value="auto">Theme: Auto</option>
-          <option value="light">Theme: Light</option>
-          <option value="dark">Theme: Dark</option>
-        </select>
         <a href="staff.html" class="staff-link">Hospital &amp; Staff Portal</a>
       </div>
     </div>
@@ -1443,13 +1532,15 @@
           <div style="margin-bottom:12px;">
             <input id="transplantSearch" type="text" placeholder="Search transplant center by hospital name or district..." oninput="renderTransplantCenters()" />
           </div>
-          <div class="table-wrap">
+          <div id="transplantCentersCards" class="responsive-mobile-list"></div>
+          <div class="table-wrap responsive-desktop-table">
             <table>
               <thead>
                 <tr>
                   <th>Hospital</th>
                   <th>District</th>
                   <th>OT Ready</th>
+                  <th>ICU Beds</th>
                   <th>Surgeon Status</th>
                   <th>Contact</th>
                 </tr>
@@ -1468,7 +1559,8 @@
           </div>
           <span class="pill pill-purple">Hospital-Only Routing</span>
         </div>
-        <div class="table-wrap">
+        <div id="organRegistryCards" class="responsive-mobile-list"></div>
+        <div class="table-wrap responsive-desktop-table">
           <table class="matrix-table">
             <thead>
               <tr>
@@ -2080,17 +2172,42 @@
         !q || c.name.toLowerCase().includes(q) || c.district.toLowerCase().includes(q)
       );
       const tcBody = document.getElementById("transplantCentersBody");
-      tcBody.innerHTML = centers.length
-        ? centers.map(c => `
-          <tr>
-            <td><strong>${escapeHtml(c.name)}</strong></td>
-            <td>${escapeHtml(c.district)}</td>
-            <td>${c.ot_rooms_ready}</td>
-            <td><span class="pill ${c.surgeon_status === "Available" ? "pill-green" : "pill-amber"}"><span class="pill-dot ${c.surgeon_status === "Available" ? "pulse" : ""}"></span> ${escapeHtml(c.surgeon_status)}</span></td>
-            <td><a href="tel:${escapeHtml(c.contact_number)}" style="color:var(--cyan);font-weight:600;text-decoration:none;">${escapeHtml(c.contact_number)}</a></td>
-          </tr>
-        `).join("")
-        : `<tr><td colspan="5" style="color:var(--muted);">No transplant centers match your search.</td></tr>`;
+      const tcCards = document.getElementById("transplantCentersCards");
+      if (tcBody) {
+        tcBody.innerHTML = centers.length
+          ? centers.map(c => `
+            <tr>
+              <td style="font-weight:700;min-width:210px;">${escapeHtml(c.name)}</td>
+              <td class="nowrap-cell"><span class="pill pill-blue">${escapeHtml(c.district)}</span></td>
+              <td class="nowrap-cell">${c.ot_rooms_ready}</td>
+              <td class="nowrap-cell">${c.icu_beds_available ?? 0}</td>
+              <td class="nowrap-cell"><span class="pill ${c.surgeon_status === "Available" ? "pill-green" : "pill-amber"}"><span class="pill-dot ${c.surgeon_status === "Available" ? "pulse" : ""}"></span> ${escapeHtml(c.surgeon_status)}</span></td>
+              <td class="nowrap-cell"><a href="tel:${escapeHtml(c.contact_number)}" style="color:var(--cyan);font-weight:600;text-decoration:none;white-space:nowrap;">${escapeHtml(c.contact_number)}</a></td>
+            </tr>
+          `).join("")
+          : `<tr><td colspan="6" style="color:var(--muted);">No transplant centers match your search.</td></tr>`;
+      }
+      if (tcCards) {
+        tcCards.innerHTML = centers.length
+          ? centers.map((c, idx) => `
+            <div class="responsive-mobile-card" style="animation-delay:${Math.min(idx, 10) * 35}ms">
+              <div style="font-weight:700;font-size:15px;line-height:1.35;word-break:normal;color:var(--navy);">${escapeHtml(c.name)}</div>
+              <div class="mobile-card-row" style="justify-content:flex-start;">
+                <span class="pill pill-blue" style="white-space:nowrap;">${escapeHtml(c.district)}</span>
+                <span class="pill ${c.surgeon_status === "Available" ? "pill-green" : "pill-amber"}" style="white-space:nowrap;"><span class="pill-dot ${c.surgeon_status === "Available" ? "pulse" : ""}"></span> ${escapeHtml(c.surgeon_status)}</span>
+              </div>
+              <div class="mobile-cap-strip">
+                <div class="mobile-cap-chip"><span style="color:var(--muted);">OT Ready:</span> <strong>${c.ot_rooms_ready}</strong></div>
+                <div class="mobile-cap-chip"><span style="color:var(--muted);">ICU Beds:</span> <strong>${c.icu_beds_available ?? 0}</strong></div>
+              </div>
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding-top:4px;border-top:1px solid var(--line);">
+                <span style="font-size:11px;font-weight:600;color:var(--muted);">Nodal Contact</span>
+                <a class="btn btn-teal btn-sm" href="tel:${escapeHtml(c.contact_number)}" style="white-space:nowrap;min-height:38px;">${escapeHtml(c.contact_number)}</a>
+              </div>
+            </div>
+          `).join("")
+          : `<div style="color:var(--muted);font-size:13px;">No transplant centers match your search.</div>`;
+      }
     }
 
     function renderDashboard() {
@@ -2229,16 +2346,37 @@
       }
 
       const organBody = document.getElementById("organRegistryBody");
-      organBody.innerHTML = d.organ_registry.map(o => `
-        <tr>
-          <td><strong>${escapeHtml(o.pledge_ref || ("HNX-ORG-" + (100 + o.id)))}</strong></td>
-          <td>${escapeHtml(o.organ_type)}</td>
-          <td><span class="blood-chip">${escapeHtml(o.blood_group)}</span></td>
-          <td>${escapeHtml(o.district)}</td>
-          <td style="font-size:12px;color:var(--muted);">${escapeHtml(o.routed_to || "Verified Kerala K-SOTTO Transplant Hospital")}</td>
-          <td><span class="pill ${o.status === "Matched" ? "pill-purple" : "pill-teal"}">${escapeHtml(o.status)}</span></td>
-        </tr>
-      `).join("");
+      const organCards = document.getElementById("organRegistryCards");
+      if (organBody) {
+        organBody.innerHTML = d.organ_registry.map(o => `
+          <tr>
+            <td class="nowrap-cell"><strong>${escapeHtml(o.pledge_ref || ("HNX-ORG-" + (100 + o.id)))}</strong></td>
+            <td class="nowrap-cell">${escapeHtml(o.organ_type)}</td>
+            <td class="nowrap-cell"><span class="blood-chip">${escapeHtml(o.blood_group)}</span></td>
+            <td class="nowrap-cell">${escapeHtml(o.district)}</td>
+            <td style="font-size:12px;color:var(--muted);min-width:200px;">${escapeHtml(o.routed_to || "Verified Kerala K-SOTTO Transplant Hospital")}</td>
+            <td class="nowrap-cell"><span class="pill ${o.status === "Matched" ? "pill-purple" : "pill-teal"}">${escapeHtml(o.status)}</span></td>
+          </tr>
+        `).join("");
+      }
+      if (organCards) {
+        organCards.innerHTML = d.organ_registry.length
+          ? d.organ_registry.map((o, idx) => `
+            <div class="responsive-mobile-card" style="animation-delay:${Math.min(idx, 10) * 35}ms">
+              <div class="mobile-card-row">
+                <strong style="font-size:14px;color:var(--navy);">${escapeHtml(o.pledge_ref || ("HNX-ORG-" + (100 + o.id)))}</strong>
+                <span class="pill ${o.status === "Matched" ? "pill-purple" : "pill-teal"}" style="white-space:nowrap;">${escapeHtml(o.status)}</span>
+              </div>
+              <div class="mobile-card-row" style="justify-content:flex-start;">
+                <span class="blood-chip" style="white-space:nowrap;">${escapeHtml(o.blood_group)}</span>
+                <span class="pill pill-blue" style="white-space:nowrap;">${escapeHtml(o.organ_type)}</span>
+                <span class="pill pill-teal" style="white-space:nowrap;">${escapeHtml(o.district)}</span>
+              </div>
+              <div style="font-size:12px;color:var(--muted);">${escapeHtml(o.routed_to || "Verified Kerala K-SOTTO Transplant Hospital")}</div>
+            </div>
+          `).join("")
+          : `<div style="color:var(--muted);font-size:13px;">No organ pledges registered yet.</div>`;
+      }
 
       renderHospitalAndDonorSearch();
       renderTransplantCenters();
@@ -2668,8 +2806,8 @@
     (async function bootstrap() {
       initSelects();
       if (window.HumonexusStaticApi) {
-        if (window.HumonexusStaticApi.initThemeSelector) {
-          window.HumonexusStaticApi.initThemeSelector("themeSelector");
+        if (window.HumonexusStaticApi.initGlobalTheme) {
+          await window.HumonexusStaticApi.initGlobalTheme();
         }
         if (window.HumonexusStaticApi.initWebNetworkStatus) {
           window.HumonexusStaticApi.initWebNetworkStatus(toast);

@@ -563,6 +563,16 @@ class DispatchLog(db.Model):
         }
 
 
+class SiteSetting(db.Model):
+    """Global platform settings persisted by Admin (e.g. dark/light theme)."""
+
+    __tablename__ = "site_setting"
+
+    key = db.Column(db.String(64), primary_key=True)
+    value = db.Column(db.String(255), nullable=False)
+    updated_at = db.Column(db.DateTime, nullable=False, default=utc_now)
+
+
 @login_manager.user_loader
 def load_user(user_id):
     try:
@@ -2262,6 +2272,45 @@ def api_admin_add_hospital():
         ),
         201,
     )
+
+
+@app.route("/api/theme", methods=["GET"])
+def api_get_global_theme():
+    """Return the Admin-configured global UI theme ('dark' by default)."""
+    row = db.session.get(SiteSetting, "global_theme")
+    theme = row.value if row and row.value in ("dark", "light") else "dark"
+    return jsonify({"theme": theme})
+
+
+@app.route("/api/admin/theme", methods=["POST"])
+@role_required("admin")
+def api_admin_set_global_theme():
+    """Allow Admin to update and persist the global Dark/Light theme for all users."""
+    data = get_json_payload()
+    theme = str(data.get("theme", "")).strip().lower()
+    if theme not in ("dark", "light"):
+        return jsonify({"error": "theme must be 'dark' or 'light'"}), 400
+
+    row = db.session.get(SiteSetting, "global_theme")
+    if row:
+        row.value = theme
+        row.updated_at = utc_now()
+    else:
+        db.session.add(SiteSetting(key="global_theme", value=theme))
+
+    record_audit(
+        action="ADMIN_THEME_CHANGE",
+        details=f"Admin changed global platform theme to '{theme}' mode",
+        target_type="SiteSetting",
+    )
+    record_admin_notification(
+        current_user,
+        "Kerala Network",
+        f"Switched global platform theme to {theme.title()} Mode",
+        category="Admin Config",
+    )
+    db.session.commit()
+    return jsonify({"message": f"Global theme set to {theme}", "theme": theme})
 
 
 @app.route("/api/admin/notifications", methods=["GET"])

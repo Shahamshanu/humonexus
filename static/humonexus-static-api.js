@@ -1125,6 +1125,40 @@
       return { role_counts: roleCounts, audit_logs: state.auditLogs.slice(0, 100) };
     }
 
+    if (apiPath === "/api/theme" && method === "GET") {
+      let saved = "dark";
+      try {
+        saved = global.localStorage.getItem("humonexus_global_theme") || "dark";
+      } catch (_) {}
+      return { theme: saved === "light" ? "light" : "dark" };
+    }
+
+    if (apiPath === "/api/admin/theme" && method === "POST") {
+      if (!user || user.role !== "admin") throw makeErr("Forbidden");
+      const nextTheme = String(body.theme || "").trim().toLowerCase() === "light" ? "light" : "dark";
+      try {
+        global.localStorage.setItem("humonexus_global_theme", nextTheme);
+      } catch (_) {}
+      state.auditLogs.unshift({
+        id: Date.now(),
+        actor_email: user.email,
+        actor_role: "admin",
+        action: "ADMIN_THEME_CHANGE",
+        details: `Admin changed global platform theme to '${nextTheme}' mode`,
+        created_at: new Date().toISOString()
+      });
+      pushAdminNotification(
+        state,
+        formatActorName(user),
+        "admin",
+        "Kerala Network",
+        `Switched global platform theme to ${nextTheme === "light" ? "Light" : "Dark"} Mode`,
+        "Admin Config"
+      );
+      saveState(state);
+      return { message: `Global theme set to ${nextTheme}`, theme: nextTheme };
+    }
+
     if (apiPath === "/api/admin/dispatch-logs" && method === "GET") {
       if (!user || user.role !== "admin") throw makeErr("Forbidden");
       return {
@@ -1193,48 +1227,54 @@
     });
   }
 
-  function applyThemePref(pref) {
-    const mode = ["auto", "light", "dark"].includes(pref) ? pref : "auto";
-    const prefersDark = global.matchMedia && global.matchMedia("(prefers-color-scheme: dark)").matches;
-    const isDark = mode === "dark" || (mode === "auto" && prefersDark);
-    global.document.documentElement.classList.toggle("dark", isDark);
-    global.document.documentElement.setAttribute("data-theme-pref", mode);
-    const meta = global.document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute("content", isDark ? "#060d1a" : "#0B192C");
-    return isDark;
+  const GLOBAL_THEME_KEY = "humonexus_global_theme";
+
+  function getStoredGlobalTheme() {
+    try {
+      const val = global.localStorage.getItem(GLOBAL_THEME_KEY);
+      return val === "light" ? "light" : "dark";
+    } catch (_) {
+      return "dark";
+    }
   }
 
-  function initThemeSelector(selectId) {
-    let saved = "auto";
+  function applyGlobalTheme(theme) {
+    const mode = theme === "light" ? "light" : "dark";
+    const isDark = mode === "dark";
+    global.document.documentElement.classList.toggle("dark", isDark);
+    global.document.documentElement.setAttribute("data-theme", mode);
+    const meta = global.document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute("content", isDark ? "#060d1a" : "#0B192C");
+    return mode;
+  }
+
+  async function initGlobalTheme(onApply) {
+    const initial = applyGlobalTheme(getStoredGlobalTheme());
+    if (typeof onApply === "function") onApply(initial);
     try {
-      saved = global.localStorage.getItem("theme") || "auto";
+      const data = await smartApiFetch("/api/theme");
+      if (data && (data.theme === "dark" || data.theme === "light")) {
+        try {
+          global.localStorage.setItem(GLOBAL_THEME_KEY, data.theme);
+        } catch (_) {}
+        const applied = applyGlobalTheme(data.theme);
+        if (typeof onApply === "function") onApply(applied);
+      }
     } catch (_) {}
-    applyThemePref(saved);
+  }
 
-    const sel = selectId ? global.document.getElementById(selectId) : null;
-    if (sel) {
-      sel.value = ["auto", "light", "dark"].includes(saved) ? saved : "auto";
-      sel.addEventListener("change", () => {
-        const next = sel.value || "auto";
-        try {
-          global.localStorage.setItem("theme", next);
-        } catch (_) {}
-        applyThemePref(next);
-      });
-    }
-
-    if (global.matchMedia) {
-      const mq = global.matchMedia("(prefers-color-scheme: dark)");
-      const onOsChange = () => {
-        let cur = "auto";
-        try {
-          cur = global.localStorage.getItem("theme") || "auto";
-        } catch (_) {}
-        if (cur === "auto") applyThemePref("auto");
-      };
-      if (mq.addEventListener) mq.addEventListener("change", onOsChange);
-      else if (mq.addListener) mq.addListener(onOsChange);
-    }
+  async function setAdminGlobalTheme(nextTheme) {
+    const target = nextTheme === "light" ? "light" : "dark";
+    const data = await smartApiFetch("/api/admin/theme", {
+      method: "POST",
+      body: JSON.stringify({ theme: target })
+    });
+    const applied = data && data.theme ? data.theme : target;
+    try {
+      global.localStorage.setItem(GLOBAL_THEME_KEY, applied);
+    } catch (_) {}
+    applyGlobalTheme(applied);
+    return applied;
   }
 
   global.HumonexusStaticApi = {
@@ -1243,6 +1283,9 @@
     isStaticHosting,
     buildSmsUrl,
     initWebNetworkStatus,
-    initThemeSelector
+    getStoredGlobalTheme,
+    applyGlobalTheme,
+    initGlobalTheme,
+    setAdminGlobalTheme
   };
 })(window);
