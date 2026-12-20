@@ -4,7 +4,7 @@
   const STORAGE_KEY = "humonexus_gh_pages_state_v1";
   const SESSION_KEY = "humonexus_gh_pages_session_v1";
   const DATA_VERSION_KEY = "humonexus_data_version";
-  const HUMONEXUS_DATA_VERSION = "v3";
+  const HUMONEXUS_DATA_VERSION = "v4";
 
   const KERALA_DISTRICTS = [
     "Thiruvananthapuram", "Kollam", "Pathanamthitta", "Alappuzha", "Kottayam",
@@ -150,8 +150,8 @@
       ["Muhammed Nashid (Biker Lead)", "nashid.biker@gmail.com", "+91-9847000404", "O-", "Malappuram", 135, "24/7 Emergency", true, "user123", 21],
       ["Muhammed Jaseel", "jaseel.biker@gmail.com", "+91-9895112201", "B+", "Kozhikode", 180, "6 PM - 9 AM", true, "user123"],
       ["Hadi", "hadi@gmail.com", "+91-9072242069", "AB+", "Thrissur", 102, "Weekends & Nights", true, "hadi@123"],
-      ["Sreya Suresh (Cooldown)", "sreya.suresh@gmail.com", "+91-8089892558", "O+", "Thiruvananthapuram", 18, "6 PM - 9 AM", false, "sreya@123"],
-      ["Salman Faris (Cooldown)", "salman.f@humonexus.in", "+91-9633556605", "A-", "Malappuram", 54, "Weekends & Nights", false, "user123"],
+      ["Sreya Suresh", "sreya.suresh@gmail.com", "+91-8089892558", "O+", "Thiruvananthapuram", 18, "6 PM - 9 AM", false, "sreya@123"],
+      ["Salman Faris", "salman.f@humonexus.in", "+91-9633556605", "A-", "Malappuram", 54, "Weekends & Nights", false, "user123"],
       ["jamfeen", "jamfeen.mlp@humonexus.in", "+91-9447110001", "O-", "Malappuram", 145, "24/7 Emergency", true, "jamfi123"],
       ["Meera Krishnan", "meera.tvm@humonexus.in", "+91-9447110002", "A-", "Thiruvananthapuram", 120, "24/7 Emergency", true, "user123"],
       ["Nikhil Varghese", "nikhil.klm@humonexus.in", "+91-9447110003", "B-", "Kollam", 160, "24/7 Emergency", true, "user123"],

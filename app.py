@@ -2883,7 +2883,7 @@ def get_kerala_donor_specs(today, default_hospital_id=None):
             "is_available_now": True,
         },
         {
-            "name": "Sreya Suresh (Cooldown)",
+            "name": "Sreya Suresh",
             "email": "sreya.suresh@gmail.com",
             "phone": "+91-8089892558",
             "password": "sreya@123",
@@ -2896,7 +2896,7 @@ def get_kerala_donor_specs(today, default_hospital_id=None):
             "is_available_now": False,
         },
         {
-            "name": "Salman Faris (Cooldown)",
+            "name": "Salman Faris",
             "email": "salman.f@humonexus.in",
             "phone": "+91-9633556605",
             "password": "user123",
@@ -3166,6 +3166,8 @@ def ensure_expanded_kerala_seed():
         if h.latitude is None or h.longitude is None:
             h.latitude, h.longitude = deterministic_district_offset(h.district, h.name)
     for u in User.query.all():
+        if u.name and " (Cooldown)" in u.name:
+            u.name = u.name.replace(" (Cooldown)", "").strip()
         if u.latitude is None or u.longitude is None:
             u.latitude, u.longitude = deterministic_district_offset(u.district, u.email)
 
