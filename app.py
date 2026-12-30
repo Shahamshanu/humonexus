@@ -2875,7 +2875,7 @@ def get_kerala_donor_specs(today, default_hospital_id=None):
             "phone": "+91-9072242069",
             "password": "hadi@123",
             "role": "patient",
-            "blood_group": "AB+",
+            "blood_group": "O+",
             "district": "Thrissur",
             "hospital_id": None,
             "last_donation_date": today - timedelta(days=102),
