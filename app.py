@@ -2836,7 +2836,7 @@ def get_kerala_donor_specs(today, default_hospital_id=None):
             "phone": "+91-7356623259",
             "password": "fidhan@123",
             "role": "patient",
-            "blood_group": "o+",
+            "blood_group": "O+",
             "district": "Malappuram",
             "hospital_id": None,
             "last_donation_date": None,
